@@ -760,7 +760,7 @@ class ForegroundService : Service() {
 
         logDebug { "request reason=$normalizedReason overlayActive=$isOverlayActive display=${overlayWindowController.getActiveDisplayId()} suppressed=$isOverlaySuppressedForAppLaunch" }
 
-        if (normalizedReason == "gesture_bar_home") {
+        if (normalizedReason == "gesture_bar_home" || normalizedReason == "floating_dock_home") {
             recentAppsTracker.setRecentsSheetVisible(false)
             if (isOverlaySuppressedForAppLaunch) {
                 completeSuppressionAndRetargetOnce(reason = "reclaim:$normalizedReason")

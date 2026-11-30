@@ -211,11 +211,34 @@ private object LauncherPreferencesKeys {
 	val floatingDockStyle = stringPreferencesKey("floating_dock_style")
 	// Diameter in dp of the movable circular floating pill (36dp..76dp).
 	val circularPillSizeDp = floatPreferencesKey("circular_pill_size_dp")
+	// Comma-separated ordered QuickSettingsTileId names enabled in cover Quick Settings.
+	val quickSettingsTiles = stringPreferencesKey("quick_settings_tiles")
 	// Individual DataStore keys (`dock_slot_0`..`dock_slot_3`) storing pinned dock package names.
 	val dockSlots: List<Preferences.Key<String>> = List(COVER_DOCK_SLOT_COUNT) { slot ->
 		stringPreferencesKey("dock_slot_$slot")
 	}
 }
+
+/** Toggleable & reorderable tiles available in the cover One UI Quick Settings panel. */
+enum class QuickSettingsTileId(val displayLabel: String) {
+	WIFI("Wi-Fi"),
+	BLUETOOTH("Bluetooth"),
+	FLASHLIGHT("Flashlight"),
+	AUTO_ROTATE("Auto-rotate"),
+	LOCK_SCREEN("Sleep"),
+	MIRROR("Mirror"),
+	CUSTOMIZE("Customize")
+}
+
+val DEFAULT_QUICK_SETTINGS_TILES: List<QuickSettingsTileId> = listOf(
+	QuickSettingsTileId.WIFI,
+	QuickSettingsTileId.BLUETOOTH,
+	QuickSettingsTileId.FLASHLIGHT,
+	QuickSettingsTileId.AUTO_ROTATE,
+	QuickSettingsTileId.LOCK_SCREEN,
+	QuickSettingsTileId.MIRROR,
+	QuickSettingsTileId.CUSTOMIZE
+)
 
 /** Diameter bounds and default size (in dp) for the movable circular floating pill. */
 const val MIN_CIRCULAR_PILL_SIZE_DP = 36f
@@ -289,7 +312,9 @@ data class LauncherSettings(
 	// Floating cover control style over foreground cover apps.
 	val floatingDockStyle: FloatingDockStyle = FloatingDockStyle.EDGE_HANDLE,
 	// Diameter in dp for the movable circular floating pill.
-	val circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP
+	val circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP,
+	// Ordered enabled Quick Settings tiles shown on the cover Quick Settings shade.
+	val quickSettingsTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES
 ) {
 	/** Resolves the effective [CoverAppKeyboardStrategy] for [packageName], falling back to [defaultCoverAppKeyboardStrategy]. */
 	fun resolveCoverAppKeyboardStrategy(packageName: String): CoverAppKeyboardStrategy =
@@ -536,7 +561,15 @@ class LauncherSettingsStore(
 						?: FloatingDockStyle.EDGE_HANDLE,
 					circularPillSizeDp = (preferences[LauncherPreferencesKeys.circularPillSizeDp]
 						?: DEFAULT_CIRCULAR_PILL_SIZE_DP)
-						.coerceIn(MIN_CIRCULAR_PILL_SIZE_DP, MAX_CIRCULAR_PILL_SIZE_DP)
+						.coerceIn(MIN_CIRCULAR_PILL_SIZE_DP, MAX_CIRCULAR_PILL_SIZE_DP),
+					quickSettingsTiles = preferences[LauncherPreferencesKeys.quickSettingsTiles]
+						?.split(',')
+						?.mapNotNull { token ->
+							QuickSettingsTileId.entries.firstOrNull { it.name == token.trim() }
+						}
+						?.distinct()
+						?.takeIf { it.isNotEmpty() }
+						?: DEFAULT_QUICK_SETTINGS_TILES
 				)
 		}.getOrElse { error ->
 			Log.w(SETTINGS_STORE_LOG_TAG, "Failed to map settings. Falling back to defaults.", error)
@@ -649,6 +682,17 @@ class LauncherSettingsStore(
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences[LauncherPreferencesKeys.circularPillSizeDp] = clamped
+			}
+		}
+	}
+
+	/** Persists the user's ordered set of Quick Settings tiles (always keeping at least one). */
+	suspend fun setQuickSettingsTiles(tiles: List<QuickSettingsTileId>) {
+		val normalized = tiles.distinct().ifEmpty { DEFAULT_QUICK_SETTINGS_TILES }
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.quickSettingsTiles] =
+					normalized.joinToString(",") { it.name }
 			}
 		}
 	}

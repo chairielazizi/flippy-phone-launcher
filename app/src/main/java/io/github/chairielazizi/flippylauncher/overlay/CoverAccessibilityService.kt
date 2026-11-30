@@ -433,6 +433,7 @@ class CoverAccessibilityService : AccessibilityService() {
     private var attachedCircularPillSizeDp: Float? = null
     private var circularDockX: Int? = null
     private var circularDockY: Int? = null
+    private val homeNavigationRequests = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
     /**
      * Called by Android when the accessibility service binds and receives its system window token.
@@ -571,6 +572,8 @@ class CoverAccessibilityService : AccessibilityService() {
                 .collectAsStateWithLifecycle(initialValue = emptyList())
             val isRecentsVisible by host.isRecentsSheetVisible
                 .collectAsStateWithLifecycle(initialValue = false)
+            val homeNavigationSignal by homeNavigationRequests
+                .collectAsStateWithLifecycle(initialValue = 0L)
 
             CoverOSTheme(
                 themePreference = launcherSettings.themePreference,
@@ -579,6 +582,19 @@ class CoverAccessibilityService : AccessibilityService() {
             ) {
                 currentFloatingDockStyle = launcherSettings.floatingDockStyle
                 currentCircularPillSizeDp = launcherSettings.circularPillSizeDp
+                androidx.compose.runtime.LaunchedEffect(
+                    launcherSettings.floatingDockStyle,
+                    launcherSettings.circularPillSizeDp
+                ) {
+                    if (launcherSettings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                        attachFloatingDockIfNeeded()
+                    } else if (launcherSurface?.isAttached() == true) {
+                        // In edge-handle mode, only show while suppressed over foreground apps.
+                        if (gestureBarSurface == null) {
+                            detachFloatingDock(reason = "edge_handle_on_home")
+                        }
+                    }
+                }
                 CoverAppGridOverlay(
                     repository = host.appRepository,
                     onAppSelected = { appModel -> host.onAppSelected(appModel) },
@@ -617,6 +633,20 @@ class CoverAccessibilityService : AccessibilityService() {
                     onDismissRecentApp = { pkg -> host.onDismissRecentApp(pkg) },
                     onClearAllRecentApps = { host.onClearAllRecentApps() },
                     onDismissRecents = { host.onSetRecentsSheetVisible(false) },
+                    quickSettingsTiles = launcherSettings.quickSettingsTiles,
+                    onQuickSettingsTilesChanged = { updatedTiles ->
+                        overlayScope.launch {
+                            runCatching {
+                                host.launcherSettingsStore.setQuickSettingsTiles(updatedTiles)
+                            }
+                        }
+                    },
+                    onRequestMirror = {
+                        val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
+                            .createIntent(this@CoverAccessibilityService)
+                        startActivity(mirrorIntent)
+                    },
+                    homeNavigationSignal = homeNavigationSignal,
                     onKeyboardStrategyChanged = { nextStrategy ->
                         overlayScope.launch {
                             runCatching {
@@ -658,7 +688,11 @@ class CoverAccessibilityService : AccessibilityService() {
         launcherSurface?.setTouchable(touchable)
         if (touchable) {
             detachGestureBar(reason = "launcher_touchable")
-            detachFloatingDock(reason = "launcher_touchable")
+            if (currentFloatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                attachFloatingDockIfNeeded()
+            } else {
+                detachFloatingDock(reason = "launcher_touchable")
+            }
         } else {
             attachGestureBarIfNeeded()
             attachFloatingDockIfNeeded()
@@ -892,7 +926,10 @@ class CoverAccessibilityService : AccessibilityService() {
             CoverFloatingEdgeDock(
                 style = style,
                 circularPillSizeDp = circleSizeDp,
-                onHome = { ForegroundService.requestOverlayReclaim(reason = "floating_dock_home") },
+                onHome = {
+                    homeNavigationRequests.value = homeNavigationRequests.value + 1L
+                    ForegroundService.requestOverlayReclaim(reason = "floating_dock_home")
+                },
                 onBack = {
                     if (!shouldThrottleGlobalAction()) {
                         performGlobalAction(GLOBAL_ACTION_BACK)

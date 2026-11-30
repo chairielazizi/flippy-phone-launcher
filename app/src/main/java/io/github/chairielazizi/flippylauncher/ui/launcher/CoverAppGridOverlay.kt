@@ -199,7 +199,12 @@ fun CoverAppGridOverlay(
     onRequestRecents: () -> Unit = {},
     onDismissRecentApp: (String) -> Unit = {},
     onClearAllRecentApps: () -> Unit = {},
-    onDismissRecents: () -> Unit = {}
+    onDismissRecents: () -> Unit = {},
+    quickSettingsTiles: List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId> =
+        io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_TILES,
+    onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)? = null,
+    onRequestMirror: () -> Unit = {},
+    homeNavigationSignal: Long = 0L
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -418,6 +423,10 @@ fun CoverAppGridOverlay(
                         onDismissRecentApp = onDismissRecentApp,
                         onClearAllRecentApps = onClearAllRecentApps,
                         onDismissRecents = onDismissRecents,
+                        quickSettingsTiles = quickSettingsTiles,
+                        onQuickSettingsTilesChanged = onQuickSettingsTilesChanged,
+                        onRequestMirror = onRequestMirror,
+                        homeNavigationSignal = homeNavigationSignal,
                         isAppGridPage = isAppGridPage,
                         customAppCategories = customAppCategories,
                         selectedCategoryId = selectedCategory?.id,
@@ -479,6 +488,10 @@ private fun InteractiveSection(
     onDismissRecentApp: (String) -> Unit,
     onClearAllRecentApps: () -> Unit,
     onDismissRecents: () -> Unit,
+    quickSettingsTiles: List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>,
+    onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)?,
+    onRequestMirror: () -> Unit,
+    homeNavigationSignal: Long,
     isAppGridPage: Boolean,
     customAppCategories: List<io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory>,
     selectedCategoryId: String?,
@@ -516,6 +529,16 @@ private fun InteractiveSection(
     var isWidgetTileVisible by remember { mutableStateOf(false) }
     var isQuickSettingsVisible by remember { mutableStateOf(false) }
     var isNotificationsSheetVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(homeNavigationSignal) {
+        if (homeNavigationSignal > 0L) {
+            isWidgetTileVisible = false
+            isQuickSettingsVisible = false
+            isNotificationsSheetVisible = false
+            onDismissRecents()
+            pagerState.animateScrollToPage(LOCK_PAGER_PAGE_INDEX)
+        }
+    }
     // DataStore telemetry helper recording IME picker launch attempts.
     val inputTelemetryStore = remember(context) { InputTelemetryStore(context.applicationContext) }
 
@@ -1038,6 +1061,10 @@ private fun InteractiveSection(
                         onDismiss = { closeQuickSettings() },
                         swipeUpThresholdPx = widgetSwipeThresholdPx,
                         hazeState = hazeState,
+                        enabledTiles = quickSettingsTiles,
+                        onTilesChanged = onQuickSettingsTilesChanged,
+                        onRequestScreenOff = onRequestScreenOff,
+                        onRequestMirror = onRequestMirror,
                         onOpenCustomize = {
                             closeQuickSettings()
                             onOpenCustomize()
@@ -1052,37 +1079,20 @@ private fun InteractiveSection(
                     exit = slideOutVertically(targetOffsetY = { fullHeight -> -fullHeight }) + fadeOut(),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(widgetSwipeThresholdPx) {
-                                var dragY = 0f
-                                detectVerticalDragGestures(
-                                    onVerticalDrag = { _, dragAmount -> dragY += dragAmount },
-                                    onDragEnd = {
-                                        if (dragY <= -widgetSwipeThresholdPx) {
-                                            closeNotificationsSheet()
-                                        }
-                                        dragY = 0f
-                                    },
-                                    onDragCancel = { dragY = 0f }
-                                )
-                            }
-                    ) {
-                        NotificationsPanelTile(
-                            notifications = notifications,
-                            onNotificationOpen = { model ->
-                                closeNotificationsSheet()
-                                dismissSearchInput()
-                                CoverNotificationListenerService.openNotificationFromOverlay(
-                                    context,
-                                    model
-                                )
-                            },
-                            hazeState = hazeState,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    NotificationsPanelTile(
+                        notifications = notifications,
+                        onNotificationOpen = { model ->
+                            closeNotificationsSheet()
+                            dismissSearchInput()
+                            CoverNotificationListenerService.openNotificationFromOverlay(
+                                context,
+                                model
+                            )
+                        },
+                        hazeState = hazeState,
+                        onDismissPanel = { closeNotificationsSheet() },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
 
                 androidx.compose.animation.AnimatedVisibility(

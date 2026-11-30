@@ -1,6 +1,5 @@
 package io.github.chairielazizi.flippylauncher.ui.launcher
 
-import android.content.Context
 import android.hardware.camera2.CameraManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,27 +9,39 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BrightnessHigh
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.ScreenLockRotation
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
@@ -54,63 +65,64 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.chrisbanes.haze.HazeState
+import io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_TILES
+import io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId
 import io.github.chairielazizi.flippylauncher.helpers.QuickSettingsController
 import io.github.chairielazizi.flippylauncher.ui.CoverSearchUiTestTags
 import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTextStyles
-import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
-import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
-import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUIType
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUITokens
-import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiChip
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiPanel
-import dev.chrisbanes.haze.HazeState
+
+private val ONE_UI_ACTIVE_TILE_BLUE = Color(0xFF3E8BFF)
+private val ONE_UI_INACTIVE_TILE_BG = Color(0x33FFFFFF)
 
 /**
- * One-UI-style "pull down" Quick Settings sheet: WiFi / Bluetooth / Flashlight toggles that
- * reflect live system state, plus a brightness slider. Anchored to the top of the lock page
- * and revealed by a vertical swipe-down (see `openQuickSettingsFromLockscreen` in
- * `CoverAppGridOverlay`).
+ * Samsung One UI-inspired customizable Quick Settings shade for the cover display.
+ *
+ * Features circular One UI toggle buttons in a 4-column grid, a pill-shaped brightness bar,
+ * and inline Edit mode to enable, disable, or reset Quick Settings tiles.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QuickSettingsPanelTile(
     onDismiss: () -> Unit,
     swipeUpThresholdPx: Float,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    enabledTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES,
+    onTilesChanged: ((List<QuickSettingsTileId>) -> Unit)? = null,
+    onRequestScreenOff: (() -> Unit)? = null,
+    onRequestMirror: (() -> Unit)? = null,
     onOpenCustomize: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Snapshot initial hardware/system states synchronously so the first frame reflects current values.
-    // Live Wi-Fi radio toggle state mirrored on the Wi-Fi tile.
     var wifiEnabled by remember { mutableStateOf(QuickSettingsController.isWifiEnabled(context)) }
-    // Live Bluetooth adapter toggle state mirrored on the Bluetooth tile.
     var bluetoothEnabled by remember { mutableStateOf(QuickSettingsController.isBluetoothEnabled(context)) }
-    // Current camera torch state updated by TorchCallback and tile clicks.
     var flashlightEnabled by remember { mutableStateOf(false) }
-    // Whether the app currently holds WRITE_SETTINGS permission to drag the brightness slider directly.
+    var autoRotateEnabled by remember { mutableStateOf(QuickSettingsController.isAutoRotateEnabled(context)) }
     var canWriteSettings by remember { mutableStateOf(QuickSettingsController.canWriteSystemSettings(context)) }
-    // Current screen brightness normalized to 0f..1f for the Material 3 Slider.
     var brightnessPercent by remember { mutableFloatStateOf(QuickSettingsController.getBrightnessPercent(context)) }
-    // Camera ID owning the rear flash LED (null if hardware lacks a torch).
     val torchCameraId = remember { QuickSettingsController.resolveTorchCameraId(context) }
+    var isEditing by remember { mutableStateOf(false) }
 
-    // The overlay stays alive (just hidden) while a system Settings fallback screen is on
-    // top, so re-read live state whenever this composition resumes to the foreground.
     fun refreshSystemState() {
         wifiEnabled = QuickSettingsController.isWifiEnabled(context)
         bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
+        autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
         canWriteSettings = QuickSettingsController.canWriteSystemSettings(context)
         brightnessPercent = QuickSettingsController.getBrightnessPercent(context)
     }
 
-    // Observe Compose lifecycle ON_RESUME to resync toggles after user returns from Android Settings.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refreshSystemState()
@@ -119,7 +131,6 @@ internal fun QuickSettingsPanelTile(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Keep the flashlight tile honest if the torch is toggled elsewhere (e.g. camera app).
     DisposableEffect(torchCameraId) {
         val cameraManager = QuickSettingsController.cameraManager(context)
         if (cameraManager == null || torchCameraId == null) {
@@ -130,21 +141,19 @@ internal fun QuickSettingsPanelTile(
                     if (cameraId == torchCameraId) flashlightEnabled = enabled
                 }
             }
-            // Passing null Handler delivers callbacks on the current looper/main thread.
             cameraManager.registerTorchCallback(callback, null)
             onDispose { cameraManager.unregisterTorchCallback(callback) }
         }
     }
 
-    val cardShape = RoundedCornerShape(LocalCoverPanelCornerRadius.current)
+    val cardShape = RoundedCornerShape(28.dp)
+    val activeTiles = enabledTiles.ifEmpty { DEFAULT_QUICK_SETTINGS_TILES }
 
     Box(modifier = modifier.fillMaxSize().testTag(CoverSearchUiTestTags.QUICK_SETTINGS_PANEL)) {
-        // Scrim: tapping anywhere outside the sheet dismisses it, mirroring the system
-        // quick-settings/notification shade pattern.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -157,16 +166,13 @@ internal fun QuickSettingsPanelTile(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .padding(12.dp)
-                // Apply One UI frosted-glass backdrop blur sourced from the parent HazeState.
-                .oneUiPanel(shape = cardShape, hazeState = hazeState, blurRadius = 26.dp)
-                // Swallow taps on the sheet itself so they don't fall through to the scrim.
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .oneUiPanel(shape = cardShape, hazeState = hazeState, blurRadius = 28.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 )
-                // Allow a quick swipe-up gesture on the panel to close the sheet.
                 .pointerInput(swipeUpThresholdPx) {
                     var cumulativeDrag = 0f
                     detectVerticalDragGestures(
@@ -178,231 +184,311 @@ internal fun QuickSettingsPanelTile(
                         onDragCancel = { cumulativeDrag = 0f }
                     )
                 }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // One UI header row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Quick Settings",
+                    text = if (isEditing) "Edit quick settings" else "Quick settings",
                     style = CoverOSTextStyles.SectionLabelText,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                if (onOpenCustomize != null) {
-                    IconButton(onClick = onOpenCustomize, modifier = Modifier.size(28.dp)) {
+                if (onTilesChanged != null) {
+                    IconButton(
+                        onClick = { isEditing = !isEditing },
+                        modifier = Modifier.size(32.dp)
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.Palette,
-                            contentDescription = "Customize",
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(16.dp)
+                            imageVector = if (isEditing) Icons.Filled.Check else Icons.Filled.Edit,
+                            contentDescription = if (isEditing) "Done editing" else "Edit quick settings",
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = "Close quick settings",
-                        tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(16.dp)
+                        tint = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuickSettingsToggleTile(
-                    label = "WiFi",
-                    icon = if (wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
-                    isEnabled = wifiEnabled,
-                    isAvailable = true,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        QuickSettingsController.toggleWifi(context)
-                        wifiEnabled = QuickSettingsController.isWifiEnabled(context)
-                    }
+            if (isEditing && onTilesChanged != null) {
+                Text(
+                    text = "Tap tiles to show or hide them in your quick settings panel.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f)
                 )
-                QuickSettingsToggleTile(
-                    label = "Bluetooth",
-                    icon = if (bluetoothEnabled) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled,
-                    isEnabled = bluetoothEnabled,
-                    isAvailable = true,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        QuickSettingsController.toggleBluetooth(context)
-                        bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
-                    }
-                )
-                QuickSettingsToggleTile(
-                    label = "Flashlight",
-                    icon = if (flashlightEnabled) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
-                    isEnabled = flashlightEnabled,
-                    isAvailable = torchCameraId != null,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        val cameraId = torchCameraId ?: return@QuickSettingsToggleTile
-                        val targetEnabled = !flashlightEnabled
-                        if (QuickSettingsController.setTorchEnabled(context, cameraId, targetEnabled)) {
-                            flashlightEnabled = targetEnabled
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    QuickSettingsTileId.entries.forEach { tileId ->
+                        val isSelected = tileId in activeTiles
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isSelected) ONE_UI_ACTIVE_TILE_BLUE else ONE_UI_INACTIVE_TILE_BG)
+                                .border(
+                                    1.dp,
+                                    if (isSelected) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.2f),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .clickable {
+                                    val updated = if (isSelected) {
+                                        if (activeTiles.size > 1) activeTiles - tileId else activeTiles
+                                    } else {
+                                        activeTiles + tileId
+                                    }
+                                    onTilesChanged(updated)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = tileId.displayLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                            )
                         }
                     }
-                )
-                if (onOpenCustomize != null) {
-                    QuickSettingsToggleTile(
-                        label = "Customize",
-                        icon = Icons.Filled.Palette,
-                        isEnabled = true,
-                        isAvailable = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenCustomize
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = "Reset defaults",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ONE_UI_ACTIVE_TILE_BLUE,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onTilesChanged(DEFAULT_QUICK_SETTINGS_TILES) }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
+                }
+            } else {
+                // One UI 4-column circular tile grid
+                activeTiles.chunked(4).forEach { rowTiles ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowTiles.forEach { tileId ->
+                            when (tileId) {
+                                QuickSettingsTileId.WIFI -> OneUiCircularTile(
+                                    label = "Wi-Fi",
+                                    icon = if (wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
+                                    isActive = wifiEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        QuickSettingsController.toggleWifi(context)
+                                        wifiEnabled = QuickSettingsController.isWifiEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.BLUETOOTH -> OneUiCircularTile(
+                                    label = "Bluetooth",
+                                    icon = if (bluetoothEnabled) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled,
+                                    isActive = bluetoothEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        QuickSettingsController.toggleBluetooth(context)
+                                        bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.FLASHLIGHT -> OneUiCircularTile(
+                                    label = "Flashlight",
+                                    icon = if (flashlightEnabled) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                                    isActive = flashlightEnabled,
+                                    isAvailable = torchCameraId != null,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        val cameraId = torchCameraId ?: return@OneUiCircularTile
+                                        val next = !flashlightEnabled
+                                        if (QuickSettingsController.setTorchEnabled(context, cameraId, next)) {
+                                            flashlightEnabled = next
+                                        }
+                                    }
+                                )
+
+                                QuickSettingsTileId.AUTO_ROTATE -> OneUiCircularTile(
+                                    label = "Rotate",
+                                    icon = if (autoRotateEnabled) Icons.Filled.ScreenRotation else Icons.Filled.ScreenLockRotation,
+                                    isActive = autoRotateEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        QuickSettingsController.toggleAutoRotate(context)
+                                        autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.LOCK_SCREEN -> OneUiCircularTile(
+                                    label = "Sleep",
+                                    icon = Icons.Filled.Lock,
+                                    isActive = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        onRequestScreenOff?.invoke()
+                                    }
+                                )
+
+                                QuickSettingsTileId.MIRROR -> OneUiCircularTile(
+                                    label = "Mirror",
+                                    icon = Icons.AutoMirrored.Filled.ScreenShare,
+                                    isActive = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        onRequestMirror?.invoke()
+                                    }
+                                )
+
+                                QuickSettingsTileId.CUSTOMIZE -> OneUiCircularTile(
+                                    label = "Customize",
+                                    icon = Icons.Filled.Palette,
+                                    isActive = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        onOpenCustomize?.invoke()
+                                    }
+                                )
+                            }
+                        }
+                        repeat(4 - rowTiles.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                // One UI pill-shaped Brightness bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0x2BFFFFFF))
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.BrightnessHigh,
+                        contentDescription = "Brightness",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    if (canWriteSettings) {
+                        Slider(
+                            value = brightnessPercent,
+                            onValueChange = { updated ->
+                                brightnessPercent = updated
+                                QuickSettingsController.setBrightnessPercent(context, updated)
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = ONE_UI_ACTIVE_TILE_BLUE,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                            )
+                        )
+                    } else {
+                        Text(
+                            text = "Tap to allow brightness control",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    QuickSettingsController.launchSettingsIntent(
+                                        context,
+                                        QuickSettingsController.createWriteSettingsPermissionIntent(context)
+                                    )
+                                }
+                                .padding(vertical = 8.dp)
+                        )
+                    }
                 }
             }
 
-            QuickSettingsBrightnessControl(
-                brightnessPercent = brightnessPercent,
-                canWriteSettings = canWriteSettings,
-                onBrightnessChanged = { updatedPercent ->
-                    brightnessPercent = updatedPercent
-                    QuickSettingsController.setBrightnessPercent(context, updatedPercent)
-                },
-                onRequestWritePermission = {
-                    QuickSettingsController.launchSettingsIntent(
-                        context,
-                        QuickSettingsController.createWriteSettingsPermissionIntent(context)
-                    )
-                }
-            )
+            // Bottom One UI grabber pill (tap or swipe up to close)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onDismiss)
+                    .padding(top = 2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.45f))
+                )
+            }
         }
     }
 }
 
-/**
- * Individual One-UI-styled square toggle chip in the Quick Settings grid, adjusting background,
- * border, and icon/text alpha across unavailable, off, and active states.
- */
 @Composable
-private fun QuickSettingsToggleTile(
+private fun OneUiCircularTile(
     label: String,
     icon: ImageVector,
-    isEnabled: Boolean,
-    isAvailable: Boolean,
+    isActive: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAvailable: Boolean = true
 ) {
-    val shape = RoundedCornerShape(CoverOneUITokens.radiusChip)
-    // Visual prominence tokens: bright fill/border when active, dimmed when off or hardware-unavailable.
-    val fillAlpha = if (!isAvailable) 0.04f else if (isEnabled) 0.30f else 0.08f
-    val borderAlpha = if (!isAvailable) 0.08f else if (isEnabled) 0.4f else 0.14f
-    val contentTint = when {
-        !isAvailable -> Color.White.copy(alpha = 0.3f)
-        isEnabled -> Color.White
-        else -> Color.White.copy(alpha = 0.75f)
+    val bgColor = when {
+        !isAvailable -> Color(0x1AFFFFFF)
+        isActive -> ONE_UI_ACTIVE_TILE_BLUE
+        else -> ONE_UI_INACTIVE_TILE_BG
     }
+    val tintColor = if (isAvailable) Color.White else Color.White.copy(alpha = 0.35f)
 
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(Color.White.copy(alpha = fillAlpha))
-            .border(1.dp, Color.White.copy(alpha = borderAlpha), shape)
-            .then(
-                if (isAvailable) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                }
-            )
-            .coverMinimumTouchTarget()
-            .padding(vertical = 14.dp, horizontal = 8.dp),
+            .clip(RoundedCornerShape(CoverOneUITokens.radiusChip))
+            .clickable(enabled = isAvailable, onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = contentTint,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(bgColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tintColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = contentTint,
+            color = tintColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
         )
-    }
-}
-
-/**
- * Screen brightness row inside [QuickSettingsPanelTile].
- *
- * Displays a live Material 3 [Slider] when `Settings.System.canWrite` ([canWriteSettings]) is
- * granted; otherwise renders a prompt chip that launches Android's `ACTION_MANAGE_WRITE_SETTINGS`
- * permission screen via [onRequestWritePermission].
- */
-@Composable
-private fun QuickSettingsBrightnessControl(
-    brightnessPercent: Float,
-    canWriteSettings: Boolean,
-    onBrightnessChanged: (Float) -> Unit,
-    onRequestWritePermission: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.BrightnessHigh,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "Brightness",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.85f)
-            )
-        }
-
-        if (canWriteSettings) {
-            Slider(
-                value = brightnessPercent,
-                onValueChange = onBrightnessChanged,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .coverMinimumTouchTarget(),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = Color.White,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.2f)
-                )
-            )
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .oneUiChip()
-                    .clickable(onClick = onRequestWritePermission)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Tap to allow brightness control",
-                    style = CoverOneUIType.chipLabel,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
-        }
     }
 }

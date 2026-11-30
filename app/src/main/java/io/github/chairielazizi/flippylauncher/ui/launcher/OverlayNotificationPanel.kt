@@ -29,13 +29,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -195,7 +200,8 @@ internal fun NotificationsPanelTile(
     notifications: List<CoverNotificationModel>,
     onNotificationOpen: (CoverNotificationModel) -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
+    onDismissPanel: (() -> Unit)? = null
 ) {
     // User-controlled toggle that tucks persistent/ongoing cards out of the main scroll list.
     var collapseOngoing by remember { mutableStateOf(false) }
@@ -222,42 +228,111 @@ internal fun NotificationsPanelTile(
         importantGroupedNotifications.filterNot { isRecentGroup(it) }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (notifications.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xD90E1118))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        // One UI Notifications shade header with Clear All & Close actions
+        if (onDismissPanel != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Notifications",
+                    style = CoverOneUIType.sectionTitle.copy(fontSize = 15.sp),
+                    color = Color.White
+                )
+                if (notifications.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f)),
-                        contentAlignment = Alignment.Center
+                            .oneUiChip()
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.NotificationsNone,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.45f),
-                            modifier = Modifier.size(22.dp)
+                        Text(
+                            text = notifications.size.toString(),
+                            style = CoverOneUIType.chipLabel,
+                            color = Color.White.copy(alpha = 0.9f)
                         )
                     }
-                    Text(
-                        text = "No new notifications",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.65f)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (importantNotifications.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .oneUiChip()
+                            .clickable {
+                                CoverNotificationListenerService.clearAllNotificationsFromOverlay()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Clear",
+                            style = CoverOneUIType.chipLabel,
+                            color = Color.White
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onDismissPanel,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Close notifications",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-            return
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = coverScreenContentPadding(horizontal = 4.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (notifications.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (onDismissPanel != null) Modifier.clickable(onClick = onDismissPanel) else Modifier
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.NotificationsNone,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.45f),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Text(
+                            text = "No new notifications",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.65f)
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = coverScreenContentPadding(horizontal = 2.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
             if (notifications.any { it.isClearable }) {
                 item(key = "clear_all") {
                     NotificationClearAllButton(
@@ -326,6 +401,38 @@ internal fun NotificationsPanelTile(
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
+                }
+            }
+        }
+
+        // Bottom One UI grabber pill (tap or swipe up to close shade)
+        if (onDismissPanel != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onDismissPanel)
+                    .pointerInput(onDismissPanel) {
+                        var dragY = 0f
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { _, dragAmount -> dragY += dragAmount },
+                            onDragEnd = {
+                                if (dragY <= -40f) onDismissPanel()
+                                dragY = 0f
+                            },
+                            onDragCancel = { dragY = 0f }
+                        )
+                    }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.55f))
+                )
+            }
         }
     }
 }
@@ -490,30 +597,29 @@ private fun NotificationGroupRow(
     onOpen: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Require a 60% horizontal drag before committing dismissal to prevent accidental swipes while scrolling.
-    // Tracks the user's horizontal swipe progress and settled/dismissed state for this row.
     val dismissState = rememberSwipeToDismissBoxState(
         initialValue = SwipeToDismissBoxValue.Settled,
-        positionalThreshold = { totalDistance -> totalDistance * 0.6f }
+        positionalThreshold = { totalDistance -> totalDistance * 0.35f }
     )
 
     LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd ||
+            dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
+        ) {
             onDismiss()
         }
     }
 
     SwipeToDismissBox(
         state = dismissState,
-        enableDismissFromEndToStart = false,
+        enableDismissFromEndToStart = notification.isClearable,
         enableDismissFromStartToEnd = notification.isClearable,
         backgroundContent = {
             // Smoothly tints the swipe reveal backdrop red once the drag passes the dismiss threshold.
+            val isDismissTarget = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd ||
+                dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
             val color by animateColorAsState(
-                targetValue = when (dismissState.targetValue) {
-                    SwipeToDismissBoxValue.StartToEnd -> CoverOSDestructiveColor.copy(alpha = 0.5f)
-                    else -> Color.Transparent
-                },
+                targetValue = if (isDismissTarget) CoverOSDestructiveColor.copy(alpha = 0.55f) else Color.Transparent,
                 animationSpec = oneUiSpring(),
                 label = "dismissColor"
             )
@@ -524,9 +630,13 @@ private fun NotificationGroupRow(
                     .clip(RoundedCornerShape(CoverOneUITokens.radiusChip))
                     .background(color)
                     .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.CenterStart
+                contentAlignment = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                    Alignment.CenterEnd
+                } else {
+                    Alignment.CenterStart
+                }
             ) {
-                if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
+                if (isDismissTarget) {
                     Icon(
                         imageVector = Icons.Filled.DeleteOutline,
                         contentDescription = "Dismiss",
@@ -576,6 +686,18 @@ private fun NotificationGroupRow(
                             text = "Ongoing",
                             style = CoverOneUIType.chipLabel,
                             color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                } else {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Dismiss notification",
+                            tint = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
