@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_accessibility_service_label">Flippy Phone Launcher</string>
+    <string name="launcher_accessibility_service_description">Shows the launcher on the cover screen and updates when other apps open or close.</string>
+</resources>

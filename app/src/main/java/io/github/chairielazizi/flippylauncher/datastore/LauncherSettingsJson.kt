@@ -1,0 +1,160 @@
+package io.github.chairielazizi.flippylauncher.datastore
+
+import io.github.chairielazizi.flippylauncher.overlay.input.CoverKeyboardMode
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Versioned JSON serializer and strict validator for exporting and importing [LauncherSettings].
+ *
+ * Uses Android's built-in `org.json` ([JSONObject] and [JSONArray]) to avoid external serialization
+ * dependencies and enforces range/uniqueness/enum invariants during [decode] before settings are
+ * persisted back to DataStore.
+ */
+internal object LauncherSettingsJson {
+    /**
+     * Serializes [settings] into a human-readable, 2-space-indented v1 JSON document.
+     *
+     * Enum fields are encoded by `.name` and a `null` [LauncherSettings.wallpaperUri] is written
+     * explicitly as [JSONObject.NULL] so [decode] can verify the field's presence.
+     */
+    fun encode(settings: LauncherSettings): String = JSONObject().apply {
+        put("version", 1)
+        put("dockPackages", JSONArray(settings.dockPackages))
+        put("wallpaperUri", settings.wallpaperUri ?: JSONObject.NULL)
+        put("wallpaperScaleMode", settings.wallpaperScaleMode.name)
+        put("wallpaperDimAmount", settings.wallpaperDimAmount)
+        put("wallpaperBlurRadiusDp", settings.wallpaperBlurRadiusDp)
+        put("wallpaperCropX", settings.wallpaperCropX)
+        put("wallpaperCropY", settings.wallpaperCropY)
+        put("wallpaperZoom", settings.wallpaperZoom)
+        put("wallpaperRotation", settings.wallpaperRotation)
+        put("isDockVisible", settings.isDockVisible)
+        put("themePreference", settings.themePreference.name)
+        put("accentColor", settings.accentColor.name)
+        put("panelCornerRadiusDp", settings.panelCornerRadiusDp)
+        put("dockSlotFourAllApps", settings.dockSlotFourAllApps)
+        put("keyboardStrategy", settings.keyboardStrategy.name)
+        put("keyboardModeByPackage", JSONObject(settings.keyboardModeByPackage.mapValues { it.value.name }))
+        put("defaultCoverAppKeyboardStrategy", settings.defaultCoverAppKeyboardStrategy.name)
+        put(
+            "coverKeyboardStrategyByPackage",
+            JSONObject(settings.coverKeyboardStrategyByPackage.mapValues { it.value.name })
+        )
+        put("widgetIds", JSONArray(settings.widgetIds))
+    }.toString(2)
+
+    /**
+     * Parses and validates a JSON settings export produced by [encode].
+     *
+     * Enforces schema version `1`, exact [COVER_DOCK_SLOT_COUNT] dock entries with unique, trimmed,
+     * non-blank package names, finite/in-range numeric wallpaper and corner-radius fields, valid
+     * enum names, and backward-compatible defaults for newer optional v1 fields.
+     *
+     * @throws org.json.JSONException if the payload is malformed or missing required keys.
+     * @throws IllegalArgumentException if any field fails domain validation.
+     */
+    fun decode(raw: String): LauncherSettings {
+        // Root parsed JSON backup object.
+        val json = JSONObject(raw)
+        require(json.getInt("version") == 1) { "Unsupported settings version" }
+        require(json.has("wallpaperUri")) { "Missing wallpaper URI field" }
+        // Raw JSON array holding the 4 quick-launch dock slots.
+        val slots = json.getJSONArray("dockPackages")
+        require(slots.length() == COVER_DOCK_SLOT_COUNT) { "Expected four dock slots" }
+        // Normalized 4-element dock list (null = empty slot; whitespace/duplicates rejected).
+        val dock = List(COVER_DOCK_SLOT_COUNT) { index ->
+            if (slots.isNull(index)) null else slots.getString(index).also {
+                require(it.isNotBlank() && it == it.trim()) { "Invalid dock package" }
+            }
+        }
+        require(dock.filterNotNull().distinct().size == dock.count { it != null }) {
+            "Duplicate dock package"
+        }
+        // Wallpaper scrim opacity and blur radius validated against safe display limits.
+        val dim = json.getDouble("wallpaperDimAmount").toFloat()
+        val blur = json.getDouble("wallpaperBlurRadiusDp").toFloat()
+        require(dim.isFinite() && dim in MIN_WALLPAPER_DIM_AMOUNT..MAX_WALLPAPER_DIM_AMOUNT) {
+            "Invalid wallpaper dim"
+        }
+        require(blur.isFinite() && blur in MIN_WALLPAPER_BLUR_RADIUS_DP..MAX_WALLPAPER_BLUR_RADIUS_DP) {
+            "Invalid wallpaper blur"
+        }
+        // Older v1 backups may omit crop/zoom/rotation, corner radius, accent, slot-4, or widgetIds.
+        val cropX = if (json.has("wallpaperCropX")) json.getDouble("wallpaperCropX").toFloat()
+            else DEFAULT_WALLPAPER_CROP_OFFSET
+        val cropY = if (json.has("wallpaperCropY")) json.getDouble("wallpaperCropY").toFloat()
+            else DEFAULT_WALLPAPER_CROP_OFFSET
+        val zoom = if (json.has("wallpaperZoom")) json.getDouble("wallpaperZoom").toFloat()
+            else DEFAULT_WALLPAPER_ZOOM
+        val rotation = if (json.has("wallpaperRotation")) json.getInt("wallpaperRotation")
+            else DEFAULT_WALLPAPER_ROTATION
+        require(cropX.isFinite() && cropX in MIN_WALLPAPER_CROP_OFFSET..MAX_WALLPAPER_CROP_OFFSET) {
+            "Invalid wallpaper crop X"
+        }
+        require(cropY.isFinite() && cropY in MIN_WALLPAPER_CROP_OFFSET..MAX_WALLPAPER_CROP_OFFSET) {
+            "Invalid wallpaper crop Y"
+        }
+        require(zoom.isFinite() && zoom in MIN_WALLPAPER_ZOOM..MAX_WALLPAPER_ZOOM) {
+            "Invalid wallpaper zoom"
+        }
+        require(rotation in 0..270 && rotation % 90 == 0) { "Invalid wallpaper rotation" }
+        // Corner rounding (dp) for cover UI cards/panels, falling back to default if missing.
+        val radius = if (json.has("panelCornerRadiusDp")) json.getDouble("panelCornerRadiusDp").toFloat()
+            else DEFAULT_PANEL_CORNER_RADIUS_DP
+        require(radius.isFinite() && radius in MIN_PANEL_CORNER_RADIUS_DP..MAX_PANEL_CORNER_RADIUS_DP) {
+            "Invalid panel corner radius"
+        }
+        // Per-app remembered keyboard mode map (e.g. T9 vs QWERTY per package name).
+        val modes = json.getJSONObject("keyboardModeByPackage")
+        val savedModes = modes.keys().asSequence().associateWith { packageName ->
+            require(packageName.isNotBlank()) { "Empty keyboard package" }
+            enumValue<CoverKeyboardMode>(modes.getString(packageName))
+        }
+        val defaultCoverAppStrategy = if (json.has("defaultCoverAppKeyboardStrategy")) {
+            enumValue<CoverAppKeyboardStrategy>(json.getString("defaultCoverAppKeyboardStrategy"))
+        } else {
+            CoverAppKeyboardStrategy.COVER_KEYBOARD
+        }
+        val savedCoverStrategies = if (json.has("coverKeyboardStrategyByPackage")) {
+            val strategies = json.getJSONObject("coverKeyboardStrategyByPackage")
+            strategies.keys().asSequence().associateWith { packageName ->
+                require(packageName.isNotBlank()) { "Empty cover keyboard strategy package" }
+                enumValue<CoverAppKeyboardStrategy>(strategies.getString(packageName))
+            }
+        } else {
+            emptyMap()
+        }
+        // Ordered AppWidget IDs restored onto the cover widget page (empty on older backups).
+        val decodedWidgetIds = if (json.has("widgetIds")) {
+            val arr = json.getJSONArray("widgetIds")
+            List(arr.length()) { arr.getInt(it) }
+        } else emptyList()
+        return LauncherSettings(
+            dockPackages = dock,
+            wallpaperUri = if (json.isNull("wallpaperUri")) null else json.getString("wallpaperUri"),
+            wallpaperScaleMode = enumValue(json.getString("wallpaperScaleMode")),
+            wallpaperDimAmount = dim,
+            wallpaperBlurRadiusDp = blur,
+            wallpaperCropX = cropX,
+            wallpaperCropY = cropY,
+            wallpaperZoom = zoom,
+            wallpaperRotation = rotation,
+            isDockVisible = json.getBoolean("isDockVisible"),
+            themePreference = enumValue(json.getString("themePreference")),
+            accentColor = if (json.has("accentColor")) enumValue(json.getString("accentColor")) else AccentColor.DEFAULT,
+            panelCornerRadiusDp = radius,
+            dockSlotFourAllApps = if (json.has("dockSlotFourAllApps")) json.getBoolean("dockSlotFourAllApps") else false,
+            keyboardStrategy = enumValue(json.getString("keyboardStrategy")),
+            keyboardModeByPackage = savedModes,
+            defaultCoverAppKeyboardStrategy = defaultCoverAppStrategy,
+            coverKeyboardStrategyByPackage = savedCoverStrategies,
+            widgetIds = decodedWidgetIds
+        )
+    }
+
+    /** Resolves an enum constant strictly by [Enum.name], failing loudly on unknown values. */
+    private inline fun <reified T : Enum<T>> enumValue(value: String): T =
+        enumValues<T>().firstOrNull { it.name == value }
+            ?: throw IllegalArgumentException("Unknown ${T::class.java.simpleName}: $value")
+}
