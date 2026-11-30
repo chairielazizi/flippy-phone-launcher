@@ -21,4 +21,16 @@
     <string name="overlay_window_subtitle">Overlay active</string>
     <string name="cover_t9_ime_name">Flippy Phone Launcher Keyboard</string>
     <string name="cover_t9_ime_subtype_en">English (QWERTY and T9)</string>
+    <string name="mirror_notification_channel_name">Cover screen mirroring</string>
+    <string name="mirror_notification_title">Screen mirroring active</string>
+    <string name="mirror_notification_text">Mirroring main display onto cover screen</string>
+    <string name="mirror_stop_action">Stop</string>
+    <string name="mirror_status_active">Mirroring main display</string>
+    <string name="mirror_status_waiting">Waiting for mirror surface…</string>
+    <string name="cover_widget_app_grid_title">Flippy App Grid</string>
+    <string name="cover_widget_app_grid_subtitle">Open cover apps and launcher</string>
+    <string name="cover_widget_media_title">Flippy Media</string>
+    <string name="cover_widget_media_subtitle">Tap to open cover media controls</string>
+    <string name="cover_widget_qs_title">Flippy Quick Settings</string>
+    <string name="cover_widget_qs_subtitle">Tap to manage cover toggles</string>
 </resources>

@@ -37,6 +37,9 @@ internal data class CoverSurfaceWindowConfig(
     val height: Int = WindowManager.LayoutParams.MATCH_PARENT,
     // Anchor corner/alignment inside the target display (top-left by default).
     val gravity: Int = Gravity.TOP or Gravity.START,
+    // Initial X/Y offsets in pixels relative to [gravity].
+    val x: Int = 0,
+    val y: Int = 0,
     // Additional WindowManager flags supplied by callers (e.g., FLAG_WATCH_OUTSIDE_TOUCH).
     val extraFlags: Int = 0,
     // Optional window transition animation style resource ID (`0` disables custom animations).
@@ -182,6 +185,8 @@ internal class CoverComposeSurface(
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = windowConfig.gravity
+            x = windowConfig.x
+            y = windowConfig.y
             windowAnimations = windowConfig.windowAnimations
             layoutInDisplayCutoutMode = windowConfig.cutoutMode
         }
@@ -297,6 +302,34 @@ internal class CoverComposeSurface(
 
     /** Returns `true` when the underlying [ComposeView] is actively attached to a window. */
     fun isAttached(): Boolean = composeView?.isAttachedToWindow == true
+
+    /** Updates the overlay window's pixel position (`x`, `y`) live while attached. */
+    fun updateWindowPosition(x: Int, y: Int): Boolean {
+        val view = composeView ?: return false
+        val manager = windowManager ?: return false
+        val params = layoutParams ?: return false
+        if (!view.isAttachedToWindow) return false
+        params.x = x
+        params.y = y
+        return runCatching {
+            manager.updateViewLayout(view, params)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Updates the overlay window's pixel dimensions (`width`, `height`) live while attached. */
+    fun updateWindowSize(width: Int, height: Int): Boolean {
+        val view = composeView ?: return false
+        val manager = windowManager ?: return false
+        val params = layoutParams ?: return false
+        if (!view.isAttachedToWindow) return false
+        params.width = width
+        params.height = height
+        return runCatching {
+            manager.updateViewLayout(view, params)
+            true
+        }.getOrDefault(false)
+    }
 
     /** Exposes the internal [CoverSurfaceLifecycleOwner] for unit and Robolectric tests. */
     @VisibleForTesting

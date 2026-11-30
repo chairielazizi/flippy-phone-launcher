@@ -74,6 +74,7 @@
 
     <!-- Specific type permission (Android 14+ / API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -93,6 +94,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Overlay launcher state listener" />
         </service>
+
+        <service
+            android:name=".mirror.ProjectionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <service
             android:name=".overlay.CoverAccessibilityService"
@@ -168,6 +175,65 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".receivers.ExternalActionReceiver"
+            android:enabled="true"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="io.github.chairielazizi.flippylauncher.action.TOGGLE_AUTO_ROTATE" />
+                <action android:name="io.github.chairielazizi.flippylauncher.action.SET_AUTO_ROTATE" />
+                <action android:name="io.github.chairielazizi.flippylauncher.action.SHOW_RECENTS" />
+                <action android:name="io.github.chairielazizi.flippylauncher.action.OPEN_NOTIFICATIONS" />
+                <action android:name="io.github.chairielazizi.flippylauncher.action.LAUNCH_APP" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".coverwidgets.CoverAppGridWidgetProvider"
+            android:exported="true"
+            android:label="@string/cover_widget_app_grid_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+            <meta-data
+                android:name="com.samsung.android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+        </receiver>
+
+        <receiver
+            android:name=".coverwidgets.CoverMediaWidgetProvider"
+            android:exported="true"
+            android:label="@string/cover_widget_media_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+            <meta-data
+                android:name="com.samsung.android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+        </receiver>
+
+        <receiver
+            android:name=".coverwidgets.CoverQuickSettingsWidgetProvider"
+            android:exported="true"
+            android:label="@string/cover_widget_qs_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+            <meta-data
+                android:name="com.samsung.android.appwidget.provider"
+                android:resource="@xml/cover_widget_provider_info" />
+        </receiver>
+
         <activity
             android:name=".ui.controllers.UnlockBridgeActivity"
             android:excludeFromRecents="true"
@@ -186,6 +252,22 @@
             android:taskAffinity=""
             android:theme="@style/Theme.CoverScreenOS"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".mirror.ProjectionRequestActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CoverScreenOS.UnlockBridge" />
+
+        <activity
+            android:name=".mirror.CoverMirrorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CoverScreenOS" />
 
         <activity
             android:name=".MainActivity"

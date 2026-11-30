@@ -89,6 +89,24 @@ internal fun DockScreen(
     if (settings.dockSlotFourAllApps) {
         Text("Slot 4 opens the app grid. Your pinned app is saved and returns when this is turned off.")
     }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Movable circular floating pill")
+        Switch(
+            checked = settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL,
+            onCheckedChange = { circular ->
+                val targetStyle = if (circular) {
+                    io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL
+                } else {
+                    io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
+                }
+                onAction(null) { store.setFloatingDockStyle(targetStyle) }
+            }
+        )
+    }
     // Local Compose context used for fallback PackageManager icon lookups.
     val dockContext = androidx.compose.ui.platform.LocalContext.current
     DockCustomizationCard(
@@ -125,4 +143,18 @@ internal fun DockScreen(
             }
         )
     }
+    CustomCategoriesSection(
+        categories = settings.customAppCategories,
+        apps = apps,
+        onUpsertCategory = { category ->
+            onAction("Saved category ${category.name}") {
+                store.upsertCustomAppCategory(category)
+            }
+        },
+        onDeleteCategory = { categoryId ->
+            onAction("Deleted category") {
+                store.deleteCustomAppCategory(categoryId)
+            }
+        }
+    )
 }

@@ -3,26 +3,26 @@
 ## Phase 0 — Fork Setup, Rebrand & Baseline (`minSdk 34`)
 - [x] Fork `tyejaedon/Cover-Screen-OS` (MIT) into `flippy-phone-launcher` with fresh Git history
 - [x] Configure `local.properties` for local Android SDK & verify baseline Gradle build
-- [ ] Rebrand app name to **Flippy Phone Launcher** and package ID to `io.github.chairielazizi.flippylauncher`
-- [ ] Keep `minSdk 34` (Android 14+ baseline)
-- [ ] Update `README.md`, `LICENSE` attribution, and deep-link scheme (`flippylauncher://`)
+- [x] Rebrand app name to **Flippy Phone Launcher** and package ID to `io.github.chairielazizi.flippylauncher`
+- [x] Keep `minSdk 34` (Android 14+ baseline)
+- [x] Update `README.md`, `LICENSE` attribution, and deep-link scheme (`flippylauncher://`)
 - [ ] Verify debug APK installs and runs on Galaxy Z Flip 5
 
 ## Phase 1 — v1 Core Polish (Z Flip 5 Verified)
 - [ ] Verify cover desktop pager on Z Flip 5: Notifications, Lockscreen + Dock, `AppWidgetHost` Widgets, 4×3 App Grid
 - [ ] Verify Quick Settings, Media Panel, App Search, and `:keyboard-floris` (QWERTY / T9 / Glide / Voice)
 - [ ] Verify `UnlockBridgeActivity` biometric unlock flow & `OverlayReclaimPolicy` call-first protection
-- [ ] Add Android Lint / unit test / instrumented test CI checks
+- [x] Add Android Lint / unit test / instrumented test CI checks
 
 ## Phase 2 — Power Flip Cover Feature Parity
-- [ ] **Screen Mirroring (`MediaProjection` + `VirtualDisplay`):**
+- [x] **Screen Mirroring (`MediaProjection` + `VirtualDisplay`):**
   - `ProjectionRequestActivity`, `ProjectionService` (`FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION`), and `CoverMirrorActivity`
   - Accessibility-driven touch/swipe forwarding into the mirrored display
-- [ ] **Exported Public Intent API (`ExternalActionReceiver`):**
+- [x] **Exported Public Intent API (`ExternalActionReceiver`):**
   - `TOGGLE_AUTO_ROTATE`, `SET_AUTO_ROTATE`, `SHOW_RECENTS`, `OPEN_NOTIFICATIONS`, `LAUNCH_APP`
-- [ ] **Floating Dock / Edge Handle:**
+- [x] **Floating Dock / Edge Handle:**
   - Compact floating control button / edge sidebar handle usable over cover apps
-- [ ] **Optional Samsung Cover Widgets:**
+- [x] **Optional Samsung Cover Widgets:**
   - `com.samsung.android.appwidget.provider` metadata widgets (App Grid, Media, Quick Settings) for users who also want stock Samsung cover carousel integration
 
 ## Phase 3 — Release & F-Droid / Obtainium Distribution

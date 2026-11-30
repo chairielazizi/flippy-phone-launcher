@@ -181,6 +181,7 @@ fun CoverAppGridOverlay(
     keyboardStrategy: KeyboardStrategy = DEFAULT_KEYBOARD_STRATEGY,
     onKeyboardStrategyChanged: (KeyboardStrategy) -> Unit = {},
     widgetIds: List<Int> = emptyList(),
+    customAppCategories: List<io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory> = emptyList(),
     widgetHostManager: io.github.chairielazizi.flippylauncher.ui.widgets.CoverAppWidgetHostManager? = null,
     onRemoveWidget: (Int) -> Unit = {},
     onAddWidgetRequest: () -> Unit = {},
@@ -256,6 +257,11 @@ fun CoverAppGridOverlay(
     val notifications by CoverNotificationListenerService.activeNotificationsFlow().collectAsState()
     // Active search filter shared across the search overlay (T9/IME/voice) and app grid pagination.
     var searchQuery by remember { mutableStateOf("") }
+    // Active custom category filter ID on the cover app grid (`null` = All apps).
+    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
+    val selectedCategory = remember(customAppCategories, selectedCategoryId) {
+        customAppCategories.firstOrNull { it.id == selectedCategoryId }
+    }
     // Tracks whether the built-in T9 keyboard panel should remain expanded inside the search overlay.
     var isCoverKeyboardVisible by remember { mutableStateOf(true) }
 
@@ -277,10 +283,11 @@ fun CoverAppGridOverlay(
     val dockApps = remember(apps, dockPackageSlots) {
         resolveDockSlots(apps = apps, dockPackageSlots = dockPackageSlots)
     }
-    // Scanned apps matching searchQuery, later chunked into 4x3 pages.
-    val filteredApps = remember(apps, searchQuery) {
-        filterAppsForSearchQuery(
+    // Scanned apps matching selectedCategory and searchQuery, later chunked into 4x3 pages.
+    val filteredApps = remember(apps, selectedCategory, searchQuery) {
+        filterAppsForCategoryAndQuery(
             apps = apps,
+            selectedCategory = selectedCategory,
             query = searchQuery
         )
     }
@@ -406,6 +413,10 @@ fun CoverAppGridOverlay(
                         onDismissRecentApp = onDismissRecentApp,
                         onClearAllRecentApps = onClearAllRecentApps,
                         onDismissRecents = onDismissRecents,
+                        isAppGridPage = isAppGridPage,
+                        customAppCategories = customAppCategories,
+                        selectedCategoryId = selectedCategory?.id,
+                        onSelectCategory = { newCategoryId -> selectedCategoryId = newCategoryId },
                         pagerState = pagerState,
                         hazeState = hazeState,
                         modifier = Modifier
@@ -463,6 +474,10 @@ private fun InteractiveSection(
     onDismissRecentApp: (String) -> Unit,
     onClearAllRecentApps: () -> Unit,
     onDismissRecents: () -> Unit,
+    isAppGridPage: Boolean,
+    customAppCategories: List<io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory>,
+    selectedCategoryId: String?,
+    onSelectCategory: (String?) -> Unit,
     pagerState: PagerState,
     hazeState: HazeState,
     modifier: Modifier = Modifier
@@ -492,9 +507,10 @@ private fun InteractiveSection(
     // Transient voice-search status/error hint and active SpeechRecognizer listening flag.
     var voiceHintMessage by remember { mutableStateOf<String?>(null) }
     var isVoiceListening by remember { mutableStateOf(false) }
-    // Modal sheet visibility toggles for the slide-up app search sheet and slide-down quick settings drawer.
+    // Modal sheet visibility toggles for search, quick settings/power control, and notifications.
     var isWidgetTileVisible by remember { mutableStateOf(false) }
     var isQuickSettingsVisible by remember { mutableStateOf(false) }
+    var isNotificationsSheetVisible by remember { mutableStateOf(false) }
     // DataStore telemetry helper recording IME picker launch attempts.
     val inputTelemetryStore = remember(context) { InputTelemetryStore(context.applicationContext) }
 
@@ -553,12 +569,21 @@ private fun InteractiveSection(
     }
 
     fun openQuickSettingsFromLockscreen() {
-        if (pagerState.currentPage != LOCK_PAGER_PAGE_INDEX || isQuickSettingsVisible || isWidgetTileVisible || isRecentsVisible) return
+        if (pagerState.currentPage != LOCK_PAGER_PAGE_INDEX || isQuickSettingsVisible || isNotificationsSheetVisible || isWidgetTileVisible || isRecentsVisible) return
         isQuickSettingsVisible = true
     }
 
     fun closeQuickSettings() {
         isQuickSettingsVisible = false
+    }
+
+    fun openNotificationsFromLockscreen() {
+        if (pagerState.currentPage != LOCK_PAGER_PAGE_INDEX || isNotificationsSheetVisible || isQuickSettingsVisible || isWidgetTileVisible || isRecentsVisible) return
+        isNotificationsSheetVisible = true
+    }
+
+    fun closeNotificationsSheet() {
+        isNotificationsSheetVisible = false
     }
 
     fun returnToLockscreenFromWidgetTile() {
@@ -756,23 +781,17 @@ private fun InteractiveSection(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(CoverSearchUiTestTags.OVERLAY_PAGER),
-                    userScrollEnabled = !isWidgetTileVisible && !isQuickSettingsVisible && !isRecentsVisible,
+                    userScrollEnabled = !isWidgetTileVisible && !isQuickSettingsVisible && !isNotificationsSheetVisible && !isRecentsVisible,
                     pageSpacing = 10.dp,
                     beyondViewportPageCount = 0
                 ) { pageIndex ->
                     Box(modifier = Modifier.fillMaxSize()) {
                         when (pageIndex) {
                             NOTIFICATION_PANEL_PAGE_INDEX -> {
-                                NotificationsPanelTile(
+                                CoverMediaControlPageTile(
                                     notifications = notifications,
-                                    onNotificationOpen = { model ->
-                                        dismissSearchInput()
-                                        CoverNotificationListenerService.openNotificationFromOverlay(
-                                            context,
-                                            model
-                                        )
-                                    },
                                     hazeState = hazeState,
+                                    onOpenMediaApp = { dismissSearchInput() },
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -781,19 +800,35 @@ private fun InteractiveSection(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .testTag(CoverSearchUiTestTags.LOCKSCREEN_TILE_PAGE)
-                                        // Swipe up opens cover quick settings; swipe down expands the system shade.
-                                        .pointerInput(isQuickSettingsVisible, quickSettingsSwipeThresholdPx) {
-                                            // Total vertical drag delta across the gesture to distinguish up vs down swipes.
+                                        // Upper-right swipe down -> Power Control / Quick Settings;
+                                        // Upper-left swipe down -> Notifications; swipe up -> Power Control.
+                                        .pointerInput(isQuickSettingsVisible, isNotificationsSheetVisible, quickSettingsSwipeThresholdPx) {
                                             var cumulativeDrag = 0f
+                                            var dragStartX = 0f
+                                            var dragStartY = 0f
                                             detectVerticalDragGestures(
+                                                onDragStart = { offset ->
+                                                    dragStartX = offset.x
+                                                    dragStartY = offset.y
+                                                    cumulativeDrag = 0f
+                                                },
                                                 onVerticalDrag = { _, dragAmount ->
                                                     cumulativeDrag += dragAmount
                                                 },
                                                 onDragEnd = {
-                                                    if (cumulativeDrag <= -quickSettingsSwipeThresholdPx) {
-                                                        openQuickSettingsFromLockscreen()
-                                                    } else if (cumulativeDrag >= quickSettingsSwipeThresholdPx) {
-                                                        onRequestSystemShade()
+                                                    when (
+                                                        resolveHomeVerticalSwipeAction(
+                                                            startX = dragStartX,
+                                                            startY = dragStartY,
+                                                            widthPx = size.width,
+                                                            heightPx = size.height,
+                                                            cumulativeDragY = cumulativeDrag,
+                                                            thresholdPx = quickSettingsSwipeThresholdPx
+                                                        )
+                                                    ) {
+                                                        HomeVerticalSwipeAction.OPEN_POWER_CONTROL -> openQuickSettingsFromLockscreen()
+                                                        HomeVerticalSwipeAction.OPEN_NOTIFICATIONS -> openNotificationsFromLockscreen()
+                                                        HomeVerticalSwipeAction.NONE -> Unit
                                                     }
                                                     cumulativeDrag = 0f
                                                 },
@@ -982,6 +1017,45 @@ private fun InteractiveSection(
                 }
 
                 androidx.compose.animation.AnimatedVisibility(
+                    visible = isNotificationsSheetVisible,
+                    enter = slideInVertically(initialOffsetY = { fullHeight -> -fullHeight }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { fullHeight -> -fullHeight }) + fadeOut(),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(widgetSwipeThresholdPx) {
+                                var dragY = 0f
+                                detectVerticalDragGestures(
+                                    onVerticalDrag = { _, dragAmount -> dragY += dragAmount },
+                                    onDragEnd = {
+                                        if (dragY <= -widgetSwipeThresholdPx) {
+                                            closeNotificationsSheet()
+                                        }
+                                        dragY = 0f
+                                    },
+                                    onDragCancel = { dragY = 0f }
+                                )
+                            }
+                    ) {
+                        NotificationsPanelTile(
+                            notifications = notifications,
+                            onNotificationOpen = { model ->
+                                closeNotificationsSheet()
+                                dismissSearchInput()
+                                CoverNotificationListenerService.openNotificationFromOverlay(
+                                    context,
+                                    model
+                                )
+                            },
+                            hazeState = hazeState,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(
                     visible = isRecentsVisible && !isDeviceLocked,
                     enter = slideInVertically(initialOffsetY = { fullHeight -> fullHeight }) + fadeIn(),
                     exit = slideOutVertically(targetOffsetY = { fullHeight -> fullHeight }) + fadeOut(),
@@ -1012,7 +1086,20 @@ private fun InteractiveSection(
                 )
             }
 
-            if (!isWidgetTileVisible && !isQuickSettingsVisible) {
+            if (!isWidgetTileVisible && !isQuickSettingsVisible && !isNotificationsSheetVisible) {
+                if (!isRecentsVisible && isAppGridPage && customAppCategories.isNotEmpty()) {
+                    CoverCategoryFilterBar(
+                        categories = customAppCategories,
+                        selectedCategoryId = selectedCategoryId,
+                        onSelectCategory = { newCategoryId ->
+                            onSelectCategory(newCategoryId)
+                            uiScope.launch {
+                                pagerState.animateScrollToPage(FIRST_APP_GRID_PAGE_INDEX)
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                }
                 if (!isRecentsVisible) {
                     PageIndicator(
                         pagerState = pagerState,

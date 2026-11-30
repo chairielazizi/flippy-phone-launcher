@@ -321,6 +321,27 @@ class CoverAccessibilityService : AccessibilityService() {
         fun performGlobalRecentsOnActiveService(): Boolean =
             activeServiceRef?.get()?.performGlobalRecents() == true
 
+        /** Attempts to open the native OS notification shade via `GLOBAL_ACTION_NOTIFICATIONS`. */
+        fun performGlobalNotificationsOnActiveService(): Boolean =
+            activeServiceRef?.get()?.performGlobalNotifications() == true
+
+        /** Dispatches a single-stroke tap or swipe gesture onto [displayId] via the active service. */
+        fun dispatchStrokeOnDisplayOnActiveService(
+            displayId: Int,
+            startX: Float,
+            startY: Float,
+            endX: Float,
+            endY: Float,
+            durationMs: Long
+        ): Boolean = activeServiceRef?.get()?.dispatchStrokeOnDisplay(
+            displayId = displayId,
+            startX = startX,
+            startY = startY,
+            endX = endX,
+            endY = endY,
+            durationMs = durationMs
+        ) == true
+
         /**
          * Launches [launchIntent] with optional [launchOptions] (such as target display ID)
          * from the bound [AccessibilityService] context, catching missing or restricted targets.
@@ -398,6 +419,17 @@ class CoverAccessibilityService : AccessibilityService() {
      * Swipe-Up-Hold / Right Recents, and Swipe-Left Back navigation.
      */
     private var gestureBarSurface: CoverComposeSurface? = null
+
+    /**
+     * Compact right-edge floating handle (`TYPE_ACCESSIBILITY_OVERLAY`) mounted alongside the
+     * bottom gesture bar while a launched app owns the cover foreground.
+     */
+    private var floatingDockSurface: CoverComposeSurface? = null
+    private var currentFloatingDockStyle: io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle =
+        io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
+    private var attachedFloatingDockStyle: io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle? = null
+    private var circularDockX: Int? = null
+    private var circularDockY: Int? = null
 
     /**
      * Called by Android when the accessibility service binds and receives its system window token.
@@ -542,6 +574,7 @@ class CoverAccessibilityService : AccessibilityService() {
                 accentColor = launcherSettings.accentColor,
                 panelCornerRadiusDp = launcherSettings.panelCornerRadiusDp
             ) {
+                currentFloatingDockStyle = launcherSettings.floatingDockStyle
                 CoverAppGridOverlay(
                     repository = host.appRepository,
                     onAppSelected = { appModel -> host.onAppSelected(appModel) },
@@ -559,6 +592,7 @@ class CoverAccessibilityService : AccessibilityService() {
                     wallpaperRotation = launcherSettings.wallpaperRotation,
                     keyboardStrategy = launcherSettings.keyboardStrategy,
                     widgetIds = launcherSettings.widgetIds,
+                    customAppCategories = launcherSettings.customAppCategories,
                     widgetHostManager = host.widgetHostManager,
                     onRemoveWidget = { id ->
                         host.widgetHostManager?.deleteAppWidgetId(id)
@@ -620,8 +654,10 @@ class CoverAccessibilityService : AccessibilityService() {
         launcherSurface?.setTouchable(touchable)
         if (touchable) {
             detachGestureBar(reason = "launcher_touchable")
+            detachFloatingDock(reason = "launcher_touchable")
         } else {
             attachGestureBarIfNeeded()
+            attachFloatingDockIfNeeded()
         }
     }
 
@@ -630,6 +666,44 @@ class CoverAccessibilityService : AccessibilityService() {
         val dispatched = runCatching { performGlobalAction(GLOBAL_ACTION_RECENTS) }.getOrDefault(false)
         logDebug { "Global ACTION_RECENTS dispatched=$dispatched" }
         return dispatched
+    }
+
+    /** Dispatches Android's native `GLOBAL_ACTION_NOTIFICATIONS` on this accessibility service. */
+    internal fun performGlobalNotifications(): Boolean {
+        val dispatched = runCatching { performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) }.getOrDefault(false)
+        logDebug { "Global ACTION_NOTIFICATIONS dispatched=$dispatched" }
+        return dispatched
+    }
+
+    /**
+     * Dispatches a single-stroke tap or swipe gesture targeting [displayId].
+     * Used by cover-screen mirroring to forward touches onto [android.view.Display.DEFAULT_DISPLAY].
+     */
+    internal fun dispatchStrokeOnDisplay(
+        displayId: Int,
+        startX: Float,
+        startY: Float,
+        endX: Float,
+        endY: Float,
+        durationMs: Long
+    ): Boolean {
+        val path = android.graphics.Path().apply {
+            moveTo(startX, startY)
+            if (endX != startX || endY != startY) {
+                lineTo(endX, endY)
+            }
+        }
+        val gesture = android.accessibilityservice.GestureDescription.Builder()
+            .setDisplayId(displayId)
+            .addStroke(
+                android.accessibilityservice.GestureDescription.StrokeDescription(
+                    path,
+                    0L,
+                    durationMs.coerceAtLeast(1L)
+                )
+            )
+            .build()
+        return runCatching { dispatchGesture(gesture, null, null) }.getOrDefault(false)
     }
 
     /** Returns the [Display] ID currently hosting [launcherSurface], or `null` if detached. */
@@ -663,6 +737,7 @@ class CoverAccessibilityService : AccessibilityService() {
     /** Safely detaches [launcherSurface] and any companion gesture bar, clearing local references. */
     private fun detachLauncherSurface(reason: String) {
         detachGestureBar(reason = reason)
+        detachFloatingDock(reason = reason)
         val surface = launcherSurface ?: return
         launcherSurface = null
         runCatching { surface.detach() }
@@ -730,6 +805,136 @@ class CoverAccessibilityService : AccessibilityService() {
         runCatching { bar.detach() }
             .onFailure { error ->
                 Log.w(LAUNCHER_SURFACE_LOG_TAG, "Gesture bar detach failed reason=$reason: ${error.message}")
+            }
+    }
+
+    /** Mounts a compact floating control handle or movable circular pill while suppressed. */
+    private fun attachFloatingDockIfNeeded() {
+        val coverDisplayId = launcherSurface?.activeDisplayId()
+            ?.takeIf { it != Display.DEFAULT_DISPLAY }
+            ?: return
+        val style = currentFloatingDockStyle
+        val existingDock = floatingDockSurface
+        if (existingDock != null &&
+            existingDock.isAttached() &&
+            existingDock.activeDisplayId() == coverDisplayId &&
+            attachedFloatingDockStyle == style
+        ) {
+            return
+        }
+        detachFloatingDock(reason = "reattach_floating_dock")
+
+        val coverDisplay = (getSystemService(DISPLAY_SERVICE) as? DisplayManager)
+            ?.getDisplay(coverDisplayId)
+            ?.takeIf { it.isValid }
+            ?: return
+        val displayContext = createDisplayContext(coverDisplay)
+        val displayMetrics = displayContext.resources.displayMetrics
+        val density = displayMetrics.density
+        val displayWidthPx = displayMetrics.widthPixels.coerceAtLeast(1)
+        val displayHeightPx = displayMetrics.heightPixels.coerceAtLeast(1)
+
+        val collapsedWidthPx = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            (FLOATING_DOCK_CIRCLE_COLLAPSED_SIZE.value * density).toInt().coerceAtLeast(1)
+        } else {
+            (FLOATING_DOCK_EDGE_COLLAPSED_WIDTH.value * density).toInt().coerceAtLeast(1)
+        }
+        val collapsedHeightPx = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            (FLOATING_DOCK_CIRCLE_COLLAPSED_SIZE.value * density).toInt().coerceAtLeast(1)
+        } else {
+            (FLOATING_DOCK_EDGE_COLLAPSED_HEIGHT.value * density).toInt().coerceAtLeast(1)
+        }
+        val expandedWidthPx = (FLOATING_DOCK_EXPANDED_WIDTH.value * density).toInt().coerceAtLeast(1)
+        val expandedHeightPx = (FLOATING_DOCK_EXPANDED_HEIGHT.value * density).toInt().coerceAtLeast(1)
+
+        val initialX = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            (circularDockX ?: (displayWidthPx - collapsedWidthPx - (12 * density).toInt()))
+                .coerceIn(0, (displayWidthPx - collapsedWidthPx).coerceAtLeast(0))
+        } else {
+            0
+        }
+        val initialY = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            (circularDockY ?: ((displayHeightPx - collapsedHeightPx) / 2))
+                .coerceIn(0, (displayHeightPx - collapsedHeightPx).coerceAtLeast(0))
+        } else {
+            0
+        }
+        if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            circularDockX = initialX
+            circularDockY = initialY
+        }
+
+        val config = io.github.chairielazizi.flippylauncher.overlay.surface.CoverSurfaceWindowConfig(
+            width = collapsedWidthPx,
+            height = collapsedHeightPx,
+            gravity = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                Gravity.TOP or Gravity.START
+            } else {
+                Gravity.END or Gravity.CENTER_VERTICAL
+            },
+            x = initialX,
+            y = initialY,
+            extraFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        )
+        val dockSurface = CoverComposeSurface(
+            hostContext = this,
+            windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            logTag = LAUNCHER_SURFACE_LOG_TAG
+        )
+        val attached = dockSurface.attach(display = coverDisplay, windowConfig = config) {
+            CoverFloatingEdgeDock(
+                style = style,
+                onHome = { ForegroundService.requestOverlayReclaim(reason = "floating_dock_home") },
+                onBack = {
+                    if (!shouldThrottleGlobalAction()) {
+                        performGlobalAction(GLOBAL_ACTION_BACK)
+                    }
+                },
+                onRecents = { ForegroundService.requestCoverRecents() },
+                onMirror = {
+                    val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
+                        .createIntent(this)
+                    startActivity(mirrorIntent)
+                },
+                onDragDelta = { dx, dy ->
+                    if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                        val nextX = ((circularDockX ?: initialX) + dx.toInt())
+                            .coerceIn(0, (displayWidthPx - collapsedWidthPx).coerceAtLeast(0))
+                        val nextY = ((circularDockY ?: initialY) + dy.toInt())
+                            .coerceIn(0, (displayHeightPx - collapsedHeightPx).coerceAtLeast(0))
+                        circularDockX = nextX
+                        circularDockY = nextY
+                        dockSurface.updateWindowPosition(nextX, nextY)
+                    }
+                },
+                onExpandedChanged = { expanded ->
+                    val targetW = if (expanded) expandedWidthPx else collapsedWidthPx
+                    val targetH = if (expanded) expandedHeightPx else collapsedHeightPx
+                    dockSurface.updateWindowSize(targetW, targetH)
+                    if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                        val clampedX = (circularDockX ?: initialX)
+                            .coerceIn(0, (displayWidthPx - targetW).coerceAtLeast(0))
+                        val clampedY = (circularDockY ?: initialY)
+                            .coerceIn(0, (displayHeightPx - targetH).coerceAtLeast(0))
+                        dockSurface.updateWindowPosition(clampedX, clampedY)
+                    }
+                }
+            )
+        }
+        if (attached) {
+            floatingDockSurface = dockSurface
+            attachedFloatingDockStyle = style
+        }
+    }
+
+    /** Detaches the floating edge dock if currently mounted. */
+    private fun detachFloatingDock(reason: String) {
+        val dock = floatingDockSurface ?: return
+        floatingDockSurface = null
+        attachedFloatingDockStyle = null
+        runCatching { dock.detach() }
+            .onFailure { error ->
+                Log.w(LAUNCHER_SURFACE_LOG_TAG, "Floating dock detach failed reason=$reason: ${error.message}")
             }
     }
 

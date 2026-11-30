@@ -218,6 +218,44 @@ object QuickSettingsController {
     }
 
     // ---------------------------------------------------------------------
+    // Auto-Rotate
+    // ---------------------------------------------------------------------
+
+    /** Returns true when system `ACCELEROMETER_ROTATION` is currently enabled (`1`). */
+    fun isAutoRotateEnabled(context: Context): Boolean {
+        return runCatching {
+            Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Enables or disables system auto-rotate via `Settings.System.ACCELEROMETER_ROTATION`.
+     * Requires [canWriteSystemSettings]; when missing, opens the system write-settings screen.
+     */
+    fun setAutoRotate(context: Context, enabled: Boolean): ToggleOutcome {
+        if (!canWriteSystemSettings(context)) {
+            return openSettingsOrFail(context, createWriteSettingsPermissionIntent(context))
+        }
+        val applied = runCatching {
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.ACCELEROMETER_ROTATION,
+                if (enabled) 1 else 0
+            )
+            true
+        }.getOrElse { error ->
+            Log.w(LOG_TAG, "Auto-rotate write failed: ${error.message}")
+            false
+        }
+        return if (applied) ToggleOutcome.Changed else ToggleOutcome.Failed
+    }
+
+    /** Toggles system auto-rotate state via [setAutoRotate]. */
+    fun toggleAutoRotate(context: Context): ToggleOutcome {
+        return setAutoRotate(context, enabled = !isAutoRotateEnabled(context))
+    }
+
+    // ---------------------------------------------------------------------
     // Settings launch (overlay runs on a non-Activity context, mirrors
     // CoverAppLauncher's suppress-then-launch pattern so the overlay hides cleanly
     // while the system settings screen is on top and resumes once it is dismissed).

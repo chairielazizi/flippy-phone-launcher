@@ -205,11 +205,31 @@ private object LauncherPreferencesKeys {
 	val keyboardOneHandedAnchor = stringPreferencesKey("keyboard_one_handed_anchor")
 	// Comma-separated AppWidget IDs preserving user ordering on the cover widget page.
 	val widgetIds = stringPreferencesKey("cover_widget_ids")
+	// JSON array of user-defined custom app categories for grouping apps on the cover grid.
+	val customAppCategories = stringPreferencesKey("custom_app_categories")
+	// Floating cover control style shown over foreground cover apps (EDGE_HANDLE or CIRCULAR_PILL).
+	val floatingDockStyle = stringPreferencesKey("floating_dock_style")
 	// Individual DataStore keys (`dock_slot_0`..`dock_slot_3`) storing pinned dock package names.
 	val dockSlots: List<Preferences.Key<String>> = List(COVER_DOCK_SLOT_COUNT) { slot ->
 		stringPreferencesKey("dock_slot_$slot")
 	}
 }
+
+/** Style of the floating cover control overlay displayed over foreground cover apps. */
+enum class FloatingDockStyle {
+	/** Wide right-edge pill handle that expands into quick cover actions. */
+	EDGE_HANDLE,
+
+	/** Circular floating button that can be dragged anywhere on the cover screen. */
+	CIRCULAR_PILL
+}
+
+/** User-defined app category for grouping apps on the cover screen app grid. */
+data class CustomAppCategory(
+	val id: String,
+	val name: String,
+	val packageNames: List<String> = emptyList()
+)
 
 /**
  * Immutable snapshot of all user-configurable cover-screen launcher, dock, wallpaper, appearance,
@@ -256,7 +276,11 @@ data class LauncherSettings(
 	val keyboardOneHandedEnabled: Boolean = false,
 	val keyboardOneHandedAnchor: KeyboardAnchor = KeyboardAnchor.Left,
 	// Ordered Android AppWidget IDs hosted on the cover widget page.
-	val widgetIds: List<Int> = emptyList()
+	val widgetIds: List<Int> = emptyList(),
+	// User-defined custom categories for filtering/grouping the cover app grid.
+	val customAppCategories: List<CustomAppCategory> = emptyList(),
+	// Floating cover control style over foreground cover apps.
+	val floatingDockStyle: FloatingDockStyle = FloatingDockStyle.EDGE_HANDLE
 ) {
 	/** Resolves the effective [CoverAppKeyboardStrategy] for [packageName], falling back to [defaultCoverAppKeyboardStrategy]. */
 	fun resolveCoverAppKeyboardStrategy(packageName: String): CoverAppKeyboardStrategy =
@@ -322,6 +346,44 @@ private fun decodeCoverKeyboardStrategies(raw: String?): Map<String, CoverAppKey
 				?.let { packageName to it }
 		}.toMap()
 	}.getOrDefault(emptyMap())
+}
+
+private fun decodeCustomAppCategories(raw: String?): List<CustomAppCategory> {
+	if (raw.isNullOrBlank()) return emptyList()
+	return runCatching {
+		val array = org.json.JSONArray(raw)
+		buildList {
+			for (i in 0 until array.length()) {
+				val obj = array.optJSONObject(i) ?: continue
+				val id = obj.optString("id").trim()
+				val name = obj.optString("name").trim()
+				if (id.isEmpty() || name.isEmpty()) continue
+				val pkgArray = obj.optJSONArray("packages")
+				val packages = buildList {
+					if (pkgArray != null) {
+						for (j in 0 until pkgArray.length()) {
+							val pkg = pkgArray.optString(j).trim()
+							if (pkg.isNotEmpty()) add(pkg)
+						}
+					}
+				}.distinct()
+				add(CustomAppCategory(id = id, name = name, packageNames = packages))
+			}
+		}
+	}.getOrDefault(emptyList())
+}
+
+private fun encodeCustomAppCategories(categories: List<CustomAppCategory>): String {
+	val array = org.json.JSONArray()
+	categories.forEach { category ->
+		val obj = JSONObject().apply {
+			put("id", category.id)
+			put("name", category.name)
+			put("packages", org.json.JSONArray(category.packageNames.distinct()))
+		}
+		array.put(obj)
+	}
+	return array.toString()
 }
 
 /**
@@ -456,7 +518,13 @@ class LauncherSettingsStore(
 					widgetIds = preferences[LauncherPreferencesKeys.widgetIds]
 						?.split(',')
 						?.mapNotNull { it.trim().toIntOrNull() }
-						?: emptyList()
+						?: emptyList(),
+					customAppCategories = decodeCustomAppCategories(
+						preferences[LauncherPreferencesKeys.customAppCategories]
+					),
+					floatingDockStyle = preferences[LauncherPreferencesKeys.floatingDockStyle]
+						?.let { value -> FloatingDockStyle.entries.firstOrNull { it.name == value } }
+						?: FloatingDockStyle.EDGE_HANDLE
 				)
 		}.getOrElse { error ->
 			Log.w(SETTINGS_STORE_LOG_TAG, "Failed to map settings. Falling back to defaults.", error)
@@ -500,6 +568,63 @@ class LauncherSettingsStore(
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences[LauncherPreferencesKeys.widgetIds] = widgetIds.joinToString(",")
+			}
+		}
+	}
+
+	/** Replaces the full ordered list of user-defined custom app categories. */
+	suspend fun setCustomAppCategories(categories: List<CustomAppCategory>) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.customAppCategories] =
+					encodeCustomAppCategories(categories)
+			}
+		}
+	}
+
+	/** Inserts or updates a [CustomAppCategory] matched by [CustomAppCategory.id]. */
+	suspend fun upsertCustomAppCategory(category: CustomAppCategory) {
+		val trimmedName = category.name.trim()
+		if (trimmedName.isEmpty() || category.id.isBlank()) return
+		val sanitized = category.copy(
+			name = trimmedName,
+			packageNames = category.packageNames.distinct()
+		)
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				val current = decodeCustomAppCategories(
+					preferences[LauncherPreferencesKeys.customAppCategories]
+				).toMutableList()
+				val index = current.indexOfFirst { it.id == sanitized.id }
+				if (index >= 0) {
+					current[index] = sanitized
+				} else {
+					current.add(sanitized)
+				}
+				preferences[LauncherPreferencesKeys.customAppCategories] =
+					encodeCustomAppCategories(current)
+			}
+		}
+	}
+
+	/** Deletes the custom app category with [categoryId] if present. */
+	suspend fun deleteCustomAppCategory(categoryId: String) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				val current = decodeCustomAppCategories(
+					preferences[LauncherPreferencesKeys.customAppCategories]
+				).filterNot { it.id == categoryId }
+				preferences[LauncherPreferencesKeys.customAppCategories] =
+					encodeCustomAppCategories(current)
+			}
+		}
+	}
+
+	/** Persists the user's preferred [FloatingDockStyle] for the cover floating control. */
+	suspend fun setFloatingDockStyle(style: FloatingDockStyle) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.floatingDockStyle] = style.name
 			}
 		}
 	}
