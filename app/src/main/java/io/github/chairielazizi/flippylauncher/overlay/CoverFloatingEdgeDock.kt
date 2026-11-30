@@ -41,29 +41,32 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.chairielazizi.flippylauncher.datastore.DEFAULT_CIRCULAR_PILL_SIZE_DP
 import io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle
+import io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
+import io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP
 
 internal val FLOATING_DOCK_EXPANDED_WIDTH = 64.dp
 internal val FLOATING_DOCK_EXPANDED_HEIGHT = 256.dp
 internal val FLOATING_DOCK_EDGE_COLLAPSED_WIDTH = 32.dp
 internal val FLOATING_DOCK_EDGE_COLLAPSED_HEIGHT = 96.dp
-internal val FLOATING_DOCK_CIRCLE_COLLAPSED_SIZE = 56.dp
+internal val FLOATING_DOCK_CIRCLE_PADDING_DP = 4f
 
 private val EDGE_HANDLE_WIDTH = 28.dp
 private val EDGE_HANDLE_HEIGHT = 88.dp
-private val CIRCULAR_PILL_SIZE = 52.dp
 
 /**
  * Floating cover control overlay displayed over foreground cover apps (`TYPE_ACCESSIBILITY_OVERLAY`).
  *
  * Supports two styles:
  * - [FloatingDockStyle.EDGE_HANDLE]: A wide right-edge pill handle (`28dp x 88dp`) for easy tapping.
- * - [FloatingDockStyle.CIRCULAR_PILL]: A movable `52dp` circular button that can be dragged anywhere
- *   on the cover screen.
+ * - [FloatingDockStyle.CIRCULAR_PILL]: A movable circular button whose diameter is configurable
+ *   (`36dp..76dp`) and that can be dragged anywhere on the cover screen.
  */
 @Composable
 fun CoverFloatingEdgeDock(
     style: FloatingDockStyle = FloatingDockStyle.EDGE_HANDLE,
+    circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP,
     onHome: () -> Unit,
     onBack: () -> Unit,
     onRecents: () -> Unit,
@@ -74,6 +77,10 @@ fun CoverFloatingEdgeDock(
 ) {
     var expanded by remember(style) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val resolvedCircleDp = circularPillSizeDp
+        .coerceIn(MIN_CIRCULAR_PILL_SIZE_DP, MAX_CIRCULAR_PILL_SIZE_DP)
+        .dp
+    val circleIconDp = (resolvedCircleDp * 0.46f).coerceIn(18.dp, 36.dp)
 
     LaunchedEffect(expanded) {
         onExpandedChanged(expanded)
@@ -92,7 +99,7 @@ fun CoverFloatingEdgeDock(
                 if (style == FloatingDockStyle.CIRCULAR_PILL) {
                     Box(
                         modifier = Modifier
-                            .size(CIRCULAR_PILL_SIZE)
+                            .size(resolvedCircleDp)
                             .clip(CircleShape)
                             .background(Color(0xCC161922))
                             .border(1.5.dp, Color(0x80FFFFFF), CircleShape)
@@ -113,7 +120,7 @@ fun CoverFloatingEdgeDock(
                             imageVector = Icons.Rounded.Apps,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(circleIconDp)
                         )
                     }
                 } else {

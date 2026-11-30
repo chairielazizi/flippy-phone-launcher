@@ -209,11 +209,18 @@ private object LauncherPreferencesKeys {
 	val customAppCategories = stringPreferencesKey("custom_app_categories")
 	// Floating cover control style shown over foreground cover apps (EDGE_HANDLE or CIRCULAR_PILL).
 	val floatingDockStyle = stringPreferencesKey("floating_dock_style")
+	// Diameter in dp of the movable circular floating pill (36dp..76dp).
+	val circularPillSizeDp = floatPreferencesKey("circular_pill_size_dp")
 	// Individual DataStore keys (`dock_slot_0`..`dock_slot_3`) storing pinned dock package names.
 	val dockSlots: List<Preferences.Key<String>> = List(COVER_DOCK_SLOT_COUNT) { slot ->
 		stringPreferencesKey("dock_slot_$slot")
 	}
 }
+
+/** Diameter bounds and default size (in dp) for the movable circular floating pill. */
+const val MIN_CIRCULAR_PILL_SIZE_DP = 36f
+const val MAX_CIRCULAR_PILL_SIZE_DP = 76f
+const val DEFAULT_CIRCULAR_PILL_SIZE_DP = 52f
 
 /** Style of the floating cover control overlay displayed over foreground cover apps. */
 enum class FloatingDockStyle {
@@ -280,7 +287,9 @@ data class LauncherSettings(
 	// User-defined custom categories for filtering/grouping the cover app grid.
 	val customAppCategories: List<CustomAppCategory> = emptyList(),
 	// Floating cover control style over foreground cover apps.
-	val floatingDockStyle: FloatingDockStyle = FloatingDockStyle.EDGE_HANDLE
+	val floatingDockStyle: FloatingDockStyle = FloatingDockStyle.EDGE_HANDLE,
+	// Diameter in dp for the movable circular floating pill.
+	val circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP
 ) {
 	/** Resolves the effective [CoverAppKeyboardStrategy] for [packageName], falling back to [defaultCoverAppKeyboardStrategy]. */
 	fun resolveCoverAppKeyboardStrategy(packageName: String): CoverAppKeyboardStrategy =
@@ -524,7 +533,10 @@ class LauncherSettingsStore(
 					),
 					floatingDockStyle = preferences[LauncherPreferencesKeys.floatingDockStyle]
 						?.let { value -> FloatingDockStyle.entries.firstOrNull { it.name == value } }
-						?: FloatingDockStyle.EDGE_HANDLE
+						?: FloatingDockStyle.EDGE_HANDLE,
+					circularPillSizeDp = (preferences[LauncherPreferencesKeys.circularPillSizeDp]
+						?: DEFAULT_CIRCULAR_PILL_SIZE_DP)
+						.coerceIn(MIN_CIRCULAR_PILL_SIZE_DP, MAX_CIRCULAR_PILL_SIZE_DP)
 				)
 		}.getOrElse { error ->
 			Log.w(SETTINGS_STORE_LOG_TAG, "Failed to map settings. Falling back to defaults.", error)
@@ -625,6 +637,18 @@ class LauncherSettingsStore(
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences[LauncherPreferencesKeys.floatingDockStyle] = style.name
+			}
+		}
+	}
+
+	/** Persists the diameter in dp for the movable circular floating pill, clamped to safe bounds. */
+	suspend fun setCircularPillSizeDp(sizeDp: Float) {
+		val clamped = sizeDp.takeIf { it.isFinite() }
+			?.coerceIn(MIN_CIRCULAR_PILL_SIZE_DP, MAX_CIRCULAR_PILL_SIZE_DP)
+			?: DEFAULT_CIRCULAR_PILL_SIZE_DP
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.circularPillSizeDp] = clamped
 			}
 		}
 	}

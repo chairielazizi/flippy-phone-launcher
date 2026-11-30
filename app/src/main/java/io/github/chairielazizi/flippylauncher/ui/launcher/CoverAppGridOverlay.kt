@@ -13,8 +13,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.abs
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -714,7 +719,13 @@ private fun InteractiveSection(
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
-                if (source != NestedScrollSource.UserInput || isWidgetTileVisible || isQuickSettingsVisible || isRecentsVisible) {
+                if (source != NestedScrollSource.UserInput ||
+                    isWidgetTileVisible ||
+                    isQuickSettingsVisible ||
+                    isNotificationsSheetVisible ||
+                    isRecentsVisible ||
+                    pagerState.currentPage == LOCK_PAGER_PAGE_INDEX
+                ) {
                     return Offset.Zero
                 }
                 if (available.y > 0f) {
@@ -802,38 +813,57 @@ private fun InteractiveSection(
                                         .testTag(CoverSearchUiTestTags.LOCKSCREEN_TILE_PAGE)
                                         // Upper-right swipe down -> Power Control / Quick Settings;
                                         // Upper-left swipe down -> Notifications; swipe up -> Power Control.
+                                        // Runs on PointerEventPass.Initial so child clickables/scrollables
+                                        // on the home tile cannot swallow vertical corner swipes.
                                         .pointerInput(isQuickSettingsVisible, isNotificationsSheetVisible, quickSettingsSwipeThresholdPx) {
-                                            var cumulativeDrag = 0f
-                                            var dragStartX = 0f
-                                            var dragStartY = 0f
-                                            detectVerticalDragGestures(
-                                                onDragStart = { offset ->
-                                                    dragStartX = offset.x
-                                                    dragStartY = offset.y
-                                                    cumulativeDrag = 0f
-                                                },
-                                                onVerticalDrag = { _, dragAmount ->
-                                                    cumulativeDrag += dragAmount
-                                                },
-                                                onDragEnd = {
-                                                    when (
-                                                        resolveHomeVerticalSwipeAction(
-                                                            startX = dragStartX,
-                                                            startY = dragStartY,
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(
+                                                    requireUnconsumed = false,
+                                                    pass = PointerEventPass.Initial
+                                                )
+                                                val startX = down.position.x
+                                                val startY = down.position.y
+                                                var totalDx = 0f
+                                                var totalDy = 0f
+                                                var handled = false
+
+                                                while (true) {
+                                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                                        ?: event.changes.firstOrNull()
+                                                        ?: break
+                                                    val delta = change.positionChange()
+                                                    totalDx += delta.x
+                                                    totalDy += delta.y
+
+                                                    if (!handled &&
+                                                        abs(totalDy) >= quickSettingsSwipeThresholdPx &&
+                                                        abs(totalDy) > abs(totalDx) * 1.15f
+                                                    ) {
+                                                        val action = resolveHomeVerticalSwipeAction(
+                                                            startX = startX,
+                                                            startY = startY,
                                                             widthPx = size.width,
                                                             heightPx = size.height,
-                                                            cumulativeDragY = cumulativeDrag,
+                                                            cumulativeDragY = totalDy,
                                                             thresholdPx = quickSettingsSwipeThresholdPx
                                                         )
-                                                    ) {
-                                                        HomeVerticalSwipeAction.OPEN_POWER_CONTROL -> openQuickSettingsFromLockscreen()
-                                                        HomeVerticalSwipeAction.OPEN_NOTIFICATIONS -> openNotificationsFromLockscreen()
-                                                        HomeVerticalSwipeAction.NONE -> Unit
+                                                        if (action != HomeVerticalSwipeAction.NONE) {
+                                                            handled = true
+                                                            change.consume()
+                                                            when (action) {
+                                                                HomeVerticalSwipeAction.OPEN_POWER_CONTROL -> openQuickSettingsFromLockscreen()
+                                                                HomeVerticalSwipeAction.OPEN_NOTIFICATIONS -> openNotificationsFromLockscreen()
+                                                                HomeVerticalSwipeAction.NONE -> Unit
+                                                            }
+                                                        }
+                                                    } else if (handled) {
+                                                        change.consume()
                                                     }
-                                                    cumulativeDrag = 0f
-                                                },
-                                                onDragCancel = { cumulativeDrag = 0f }
-                                            )
+
+                                                    if (!change.pressed) break
+                                                }
+                                            }
                                         }
                                         // Double tap on empty space turns the screen off. Long press
                                         // opens customize. Buttons, apps and notifications consume

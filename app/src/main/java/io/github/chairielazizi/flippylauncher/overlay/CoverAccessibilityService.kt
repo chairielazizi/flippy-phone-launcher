@@ -428,6 +428,9 @@ class CoverAccessibilityService : AccessibilityService() {
     private var currentFloatingDockStyle: io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle =
         io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
     private var attachedFloatingDockStyle: io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle? = null
+    private var currentCircularPillSizeDp: Float =
+        io.github.chairielazizi.flippylauncher.datastore.DEFAULT_CIRCULAR_PILL_SIZE_DP
+    private var attachedCircularPillSizeDp: Float? = null
     private var circularDockX: Int? = null
     private var circularDockY: Int? = null
 
@@ -575,6 +578,7 @@ class CoverAccessibilityService : AccessibilityService() {
                 panelCornerRadiusDp = launcherSettings.panelCornerRadiusDp
             ) {
                 currentFloatingDockStyle = launcherSettings.floatingDockStyle
+                currentCircularPillSizeDp = launcherSettings.circularPillSizeDp
                 CoverAppGridOverlay(
                     repository = host.appRepository,
                     onAppSelected = { appModel -> host.onAppSelected(appModel) },
@@ -814,11 +818,13 @@ class CoverAccessibilityService : AccessibilityService() {
             ?.takeIf { it != Display.DEFAULT_DISPLAY }
             ?: return
         val style = currentFloatingDockStyle
+        val circleSizeDp = currentCircularPillSizeDp
         val existingDock = floatingDockSurface
         if (existingDock != null &&
             existingDock.isAttached() &&
             existingDock.activeDisplayId() == coverDisplayId &&
-            attachedFloatingDockStyle == style
+            attachedFloatingDockStyle == style &&
+            attachedCircularPillSizeDp == circleSizeDp
         ) {
             return
         }
@@ -834,13 +840,14 @@ class CoverAccessibilityService : AccessibilityService() {
         val displayWidthPx = displayMetrics.widthPixels.coerceAtLeast(1)
         val displayHeightPx = displayMetrics.heightPixels.coerceAtLeast(1)
 
+        val circleWindowSizeDp = circleSizeDp + FLOATING_DOCK_CIRCLE_PADDING_DP
         val collapsedWidthPx = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
-            (FLOATING_DOCK_CIRCLE_COLLAPSED_SIZE.value * density).toInt().coerceAtLeast(1)
+            (circleWindowSizeDp * density).toInt().coerceAtLeast(1)
         } else {
             (FLOATING_DOCK_EDGE_COLLAPSED_WIDTH.value * density).toInt().coerceAtLeast(1)
         }
         val collapsedHeightPx = if (style == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
-            (FLOATING_DOCK_CIRCLE_COLLAPSED_SIZE.value * density).toInt().coerceAtLeast(1)
+            (circleWindowSizeDp * density).toInt().coerceAtLeast(1)
         } else {
             (FLOATING_DOCK_EDGE_COLLAPSED_HEIGHT.value * density).toInt().coerceAtLeast(1)
         }
@@ -884,6 +891,7 @@ class CoverAccessibilityService : AccessibilityService() {
         val attached = dockSurface.attach(display = coverDisplay, windowConfig = config) {
             CoverFloatingEdgeDock(
                 style = style,
+                circularPillSizeDp = circleSizeDp,
                 onHome = { ForegroundService.requestOverlayReclaim(reason = "floating_dock_home") },
                 onBack = {
                     if (!shouldThrottleGlobalAction()) {
@@ -924,6 +932,7 @@ class CoverAccessibilityService : AccessibilityService() {
         if (attached) {
             floatingDockSurface = dockSurface
             attachedFloatingDockStyle = style
+            attachedCircularPillSizeDp = circleSizeDp
         }
     }
 
@@ -932,6 +941,7 @@ class CoverAccessibilityService : AccessibilityService() {
         val dock = floatingDockSurface ?: return
         floatingDockSurface = null
         attachedFloatingDockStyle = null
+        attachedCircularPillSizeDp = null
         runCatching { dock.detach() }
             .onFailure { error ->
                 Log.w(LAUNCHER_SURFACE_LOG_TAG, "Floating dock detach failed reason=$reason: ${error.message}")

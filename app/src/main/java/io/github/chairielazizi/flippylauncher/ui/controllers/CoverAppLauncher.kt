@@ -253,14 +253,12 @@ object CoverAppLauncher {
             return false
         }
 
-        // Apply task stack isolation flags:
-        // - FLAG_ACTIVITY_NEW_TASK is required when launching from non-activity contexts.
-        // - FLAG_ACTIVITY_MULTIPLE_TASK isolates the task to the target display.
-        // - FLAG_ACTIVITY_CLEAR_TOP ensures a fresh launch state.
+        // Use standard Android launcher flags so existing app tasks (e.g. Brave / Chrome tabs)
+        // are brought to the cover display cleanly instead of spawning duplicate multi-window
+        // instances with tablet/desktop UI.
         launchIntent.addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
         )
 
         // Final numeric display ID (cover display or fallback) passed to ActivityOptions.

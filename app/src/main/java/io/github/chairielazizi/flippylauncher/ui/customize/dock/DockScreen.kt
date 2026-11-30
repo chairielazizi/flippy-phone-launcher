@@ -107,6 +107,25 @@ internal fun DockScreen(
             }
         )
     }
+    if (settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+        var pillSizePreview by remember(settings.circularPillSizeDp) {
+            mutableStateOf(settings.circularPillSizeDp)
+        }
+        androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Circular pill size: ${pillSizePreview.toInt()} dp",
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+            )
+            androidx.compose.material3.Slider(
+                value = pillSizePreview,
+                onValueChange = { pillSizePreview = it },
+                onValueChangeFinished = {
+                    onAction(null) { store.setCircularPillSizeDp(pillSizePreview) }
+                },
+                valueRange = io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP..io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
+            )
+        }
+    }
     // Local Compose context used for fallback PackageManager icon lookups.
     val dockContext = androidx.compose.ui.platform.LocalContext.current
     DockCustomizationCard(
