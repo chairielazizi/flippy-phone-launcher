@@ -6,10 +6,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -685,151 +692,201 @@ private fun QuickSettingsDragReorderGrid(
     onDraggingChanged: (Boolean) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     var workingTiles by remember(tiles) { mutableStateOf(tiles) }
     var draggingTileId by remember { mutableStateOf<QuickSettingsTileId?>(null) }
-    var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    var cellWidthPx by remember { mutableFloatStateOf(1f) }
-    var cellHeightPx by remember { mutableFloatStateOf(1f) }
+    var pointerPos by remember { mutableStateOf(Offset.Zero) }
+    var dragAnchorOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragTileSize by remember { mutableStateOf(Size.Zero) }
+    var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val slotRects = remember { mutableMapOf<Int, Rect>() }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        val rows = workingTiles.chunked(4)
-        rows.forEachIndexed { rowIndex, rowTiles ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowTiles.forEachIndexed { colIndex, tileId ->
-                    val isDragging = draggingTileId == tileId
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .zIndex(if (isDragging) 2f else 0f)
-                            .onSizeChanged { size ->
-                                if (size.width > 0) cellWidthPx = size.width.toFloat()
-                                if (size.height > 0) cellHeightPx = size.height.toFloat()
-                            }
-                            .graphicsLayer {
-                                if (isDragging) {
-                                    translationX = dragOffsetX
-                                    translationY = dragOffsetY
-                                    scaleX = 1.08f
-                                    scaleY = 1.08f
-                                }
-                            }
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDragging) ONE_UI_ACTIVE_TILE_BLUE else Color(0x2BFFFFFF))
-                            .border(
-                                width = if (isDragging) 1.5.dp else 1.dp,
-                                color = if (isDragging) Color.White else Color.White.copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .pointerInput(tileId) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        draggingTileId = tileId
-                                        dragOffsetX = 0f
-                                        dragOffsetY = 0f
-                                        onDraggingChanged(true)
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragOffsetX += dragAmount.x
-                                        dragOffsetY += dragAmount.y
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { containerCoords = it }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { startOffset ->
+                        val hitEntry = slotRects.entries.firstOrNull { (_, rect) ->
+                            rect.contains(startOffset)
+                        } ?: return@detectDragGestures
+                        val hitIndex = hitEntry.key
+                        val hitTile = workingTiles.getOrNull(hitIndex) ?: return@detectDragGestures
+                        draggingTileId = hitTile
+                        pointerPos = startOffset
+                        dragAnchorOffset = startOffset - hitEntry.value.topLeft
+                        dragTileSize = hitEntry.value.size
+                        onDraggingChanged(true)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onDrag = { change, dragAmount ->
+                        val activeTile = draggingTileId ?: return@detectDragGestures
+                        change.consume()
+                        pointerPos += dragAmount
 
-                                        val currentIdx = workingTiles.indexOf(tileId)
-                                        if (currentIdx >= 0 && cellWidthPx > 0f && cellHeightPx > 0f) {
-                                            val curRow = currentIdx / 4
-                                            val curCol = currentIdx % 4
-                                            val colShift = (dragOffsetX / cellWidthPx).roundToInt()
-                                            val rowShift = (dragOffsetY / cellHeightPx).roundToInt()
-                                            val targetCol = (curCol + colShift).coerceIn(0, 3)
-                                            val targetRow = (curRow + rowShift).coerceAtLeast(0)
-                                            val targetIdx = (targetRow * 4 + targetCol)
-                                                .coerceIn(0, workingTiles.lastIndex)
+                        val targetIndex = slotRects.entries
+                            .firstOrNull { (_, rect) -> rect.contains(pointerPos) }
+                            ?.key
+                            ?.coerceIn(0, workingTiles.lastIndex)
+                            ?: return@detectDragGestures
 
-                                            if (targetIdx != currentIdx) {
-                                                val updated = workingTiles.toMutableList()
-                                                val moved = updated.removeAt(currentIdx)
-                                                updated.add(targetIdx, moved)
-                                                workingTiles = updated
-
-                                                val newRow = targetIdx / 4
-                                                val newCol = targetIdx % 4
-                                                dragOffsetX -= (newCol - curCol) * cellWidthPx
-                                                dragOffsetY -= (newRow - curRow) * cellHeightPx
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            }
-                                        }
-                                    },
-                                    onDragEnd = {
-                                        draggingTileId = null
-                                        dragOffsetX = 0f
-                                        dragOffsetY = 0f
-                                        onDraggingChanged(false)
-                                        onTilesCommitted(workingTiles)
-                                    },
-                                    onDragCancel = {
-                                        draggingTileId = null
-                                        dragOffsetX = 0f
-                                        dragOffsetY = 0f
-                                        onDraggingChanged(false)
-                                        onTilesCommitted(workingTiles)
-                                    }
-                                )
-                            }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Icon(
-                                imageVector = quickSettingsTilePreviewIcon(tileId),
-                                contentDescription = tileId.displayLabel,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = tileId.displayLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
+                        val currentIndex = workingTiles.indexOf(activeTile)
+                        if (currentIndex >= 0 && targetIndex != currentIndex) {
+                            val updated = workingTiles.toMutableList()
+                            val moved = updated.removeAt(currentIndex)
+                            updated.add(targetIndex, moved)
+                            workingTiles = updated
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
-                        if (workingTiles.size > 1) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xB3000000))
-                                    .clickable {
-                                        val updated = workingTiles - tileId
-                                        workingTiles = updated
-                                        onTilesCommitted(updated)
-                                    },
-                                contentAlignment = Alignment.Center
+                    },
+                    onDragEnd = {
+                        if (draggingTileId != null) {
+                            draggingTileId = null
+                            onDraggingChanged(false)
+                            onTilesCommitted(workingTiles)
+                        }
+                    },
+                    onDragCancel = {
+                        if (draggingTileId != null) {
+                            draggingTileId = null
+                            onDraggingChanged(false)
+                            onTilesCommitted(workingTiles)
+                        }
+                    }
+                )
+            }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val rows = workingTiles.chunked(4)
+            rows.forEachIndexed { rowIndex, rowTiles ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowTiles.forEachIndexed { colIndex, tileId ->
+                        val flatIndex = rowIndex * 4 + colIndex
+                        val isDraggedSlot = draggingTileId == tileId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .onGloballyPositioned { cellCoords ->
+                                    val parent = containerCoords
+                                    if (parent != null && parent.isAttached && cellCoords.isAttached) {
+                                        slotRects[flatIndex] = parent.localBoundingBoxOf(cellCoords, clipBounds = false)
+                                    }
+                                }
+                                .graphicsLayer {
+                                    alpha = if (isDraggedSlot) 0.25f else 1f
+                                }
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0x2BFFFFFF))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = "Hide ${tileId.displayLabel}",
+                                    imageVector = quickSettingsTilePreviewIcon(tileId),
+                                    contentDescription = tileId.displayLabel,
                                     tint = Color.White,
-                                    modifier = Modifier.size(11.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
+                                Text(
+                                    text = tileId.displayLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            if (workingTiles.size > 1 && draggingTileId == null) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xB3000000))
+                                        .clickable {
+                                            val updated = workingTiles - tileId
+                                            workingTiles = updated
+                                            slotRects.clear()
+                                            onTilesCommitted(updated)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Hide ${tileId.displayLabel}",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
                             }
                         }
                     }
+                    repeat(4 - rowTiles.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
-                repeat(4 - rowTiles.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+
+        // Free-floating lifted tile following the user's finger smoothly across the entire grid
+        draggingTileId?.let { activeTile ->
+            val ghostWidthDp = with(density) { dragTileSize.width.toDp() }.coerceAtLeast(64.dp)
+            val ghostHeightDp = with(density) { dragTileSize.height.toDp() }.coerceAtLeast(56.dp)
+            Box(
+                modifier = Modifier
+                    .zIndex(10f)
+                    .offset {
+                        IntOffset(
+                            x = (pointerPos.x - dragAnchorOffset.x).roundToInt(),
+                            y = (pointerPos.y - dragAnchorOffset.y).roundToInt()
+                        )
+                    }
+                    .width(ghostWidthDp)
+                    .height(ghostHeightDp)
+                    .graphicsLayer {
+                        scaleX = 1.1f
+                        scaleY = 1.1f
+                        shadowElevation = 12f
+                    }
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ONE_UI_ACTIVE_TILE_BLUE)
+                    .border(1.5.dp, Color.White, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = quickSettingsTilePreviewIcon(activeTile),
+                        contentDescription = activeTile.displayLabel,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = activeTile.displayLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

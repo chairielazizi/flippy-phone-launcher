@@ -47,7 +47,7 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
 
     var shizukuRunning by remember { mutableStateOf(ShizukuDisplayPresets.isShizukuRunning()) }
     var shizukuGranted by remember { mutableStateOf(ShizukuDisplayPresets.hasShizukuPermission()) }
-    var customDpiText by remember { mutableStateOf("320") }
+    var customDpiText by remember { mutableStateOf("360") }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isRunningCommand by remember { mutableStateOf(false) }
 
@@ -91,7 +91,7 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Adjust the cover screen DPI (Display $coverDisplayId) via Shizuku. Setting 320 DPI switches apps like Brave from tablet tab-strip UI back to phone UI.",
+                text = "Adjust the cover screen DPI (Display $coverDisplayId) via Shizuku. Setting 360 DPI switches apps like Brave from tablet tab-strip UI back to phone UI (cover UI scales slightly larger; inner screen is unaffected).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -136,6 +136,9 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
                     OutlinedButton(
                         enabled = !isRunningCommand,
                         onClick = {
+                            preset.densityDpi?.let { dpi ->
+                                customDpiText = dpi.toString()
+                            }
                             runCommand(
                                 ShizukuDisplayPresets.buildDensityCommand(
                                     coverDisplayId = coverDisplayId,

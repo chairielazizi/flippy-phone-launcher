@@ -11,9 +11,9 @@ import java.io.InputStreamReader
 
 /** Preset cover-screen DPI commands executed via Shizuku (`wm density`). */
 enum class CoverDensityPreset(val label: String, val densityDpi: Int?) {
-    PHONE_UI("Phone UI (320)", 320),
-    COMPACT("Compact (280)", 280),
-    LARGE("Large (360)", 360),
+    PHONE_UI("Phone UI (360)", 360),
+    COMPACT("Compact (320)", 320),
+    LARGE("Large (400)", 400),
     RESET("Reset default", null)
 }
 
