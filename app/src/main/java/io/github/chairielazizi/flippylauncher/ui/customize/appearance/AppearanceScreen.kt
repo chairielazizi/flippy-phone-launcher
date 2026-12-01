@@ -101,6 +101,7 @@ internal fun AppearanceScreen(
                 Modifier.size(width = 160.dp, height = 68.dp)
                     .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(previewRadius.dp))
             )
+            CoverDisplayDensitySection()
         }
     }
 }

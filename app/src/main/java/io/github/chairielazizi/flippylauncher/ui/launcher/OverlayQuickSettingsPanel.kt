@@ -4,7 +4,14 @@ import android.hardware.camera2.CameraManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,6 +145,7 @@ internal fun QuickSettingsPanelTile(
     var brightnessPercent by remember { mutableFloatStateOf(QuickSettingsController.getBrightnessPercent(context)) }
     val torchCameraId = remember { QuickSettingsController.resolveTorchCameraId(context) }
     var isEditing by remember { mutableStateOf(false) }
+    var isDraggingEditTile by remember { mutableStateOf(false) }
 
     fun refreshSystemState() {
         wifiEnabled = QuickSettingsController.isWifiEnabled(context)
@@ -217,7 +225,7 @@ internal fun QuickSettingsPanelTile(
                     )
                 }
                 .padding(horizontal = 14.dp, vertical = 12.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(), enabled = !isDraggingEditTile),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // One UI header row
@@ -257,86 +265,15 @@ internal fun QuickSettingsPanelTile(
 
             if (isEditing && onTilesChanged != null) {
                 Text(
-                    text = "Reorder active tiles with arrows, or hide/add tiles below.",
+                    text = "Drag tiles to reorder. Tap × to hide, or tap hidden tiles below to add.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.72f)
                 )
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    activeTiles.forEachIndexed { index, tileId ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0x2BFFFFFF))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "${index + 1}. ${tileId.displayLabel}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            IconButton(
-                                enabled = index > 0,
-                                onClick = {
-                                    val mutable = activeTiles.toMutableList()
-                                    val item = mutable.removeAt(index)
-                                    mutable.add(index - 1, item)
-                                    onTilesChanged(mutable)
-                                },
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.ArrowUpward,
-                                    contentDescription = "Move ${tileId.displayLabel} earlier",
-                                    tint = if (index > 0) Color.White else Color.White.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            IconButton(
-                                enabled = index < activeTiles.lastIndex,
-                                onClick = {
-                                    val mutable = activeTiles.toMutableList()
-                                    val item = mutable.removeAt(index)
-                                    mutable.add(index + 1, item)
-                                    onTilesChanged(mutable)
-                                },
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.ArrowDownward,
-                                    contentDescription = "Move ${tileId.displayLabel} later",
-                                    tint = if (index < activeTiles.lastIndex) Color.White else Color.White.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            IconButton(
-                                enabled = activeTiles.size > 1,
-                                onClick = {
-                                    if (activeTiles.size > 1) {
-                                        onTilesChanged(activeTiles - tileId)
-                                    }
-                                },
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = "Hide ${tileId.displayLabel}",
-                                    tint = if (activeTiles.size > 1) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                QuickSettingsDragReorderGrid(
+                    tiles = activeTiles,
+                    onTilesCommitted = onTilesChanged,
+                    onDraggingChanged = { isDraggingEditTile = it }
+                )
                 val hiddenTiles = QuickSettingsTileId.entries.filterNot { it in activeTiles }
                 if (hiddenTiles.isNotEmpty()) {
                     Text(
@@ -739,4 +676,181 @@ private fun OneUiCircularTile(
             textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+private fun QuickSettingsDragReorderGrid(
+    tiles: List<QuickSettingsTileId>,
+    onTilesCommitted: (List<QuickSettingsTileId>) -> Unit,
+    onDraggingChanged: (Boolean) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    var workingTiles by remember(tiles) { mutableStateOf(tiles) }
+    var draggingTileId by remember { mutableStateOf<QuickSettingsTileId?>(null) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var cellWidthPx by remember { mutableFloatStateOf(1f) }
+    var cellHeightPx by remember { mutableFloatStateOf(1f) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        val rows = workingTiles.chunked(4)
+        rows.forEachIndexed { rowIndex, rowTiles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowTiles.forEachIndexed { colIndex, tileId ->
+                    val isDragging = draggingTileId == tileId
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .zIndex(if (isDragging) 2f else 0f)
+                            .onSizeChanged { size ->
+                                if (size.width > 0) cellWidthPx = size.width.toFloat()
+                                if (size.height > 0) cellHeightPx = size.height.toFloat()
+                            }
+                            .graphicsLayer {
+                                if (isDragging) {
+                                    translationX = dragOffsetX
+                                    translationY = dragOffsetY
+                                    scaleX = 1.08f
+                                    scaleY = 1.08f
+                                }
+                            }
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isDragging) ONE_UI_ACTIVE_TILE_BLUE else Color(0x2BFFFFFF))
+                            .border(
+                                width = if (isDragging) 1.5.dp else 1.dp,
+                                color = if (isDragging) Color.White else Color.White.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .pointerInput(tileId) {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        draggingTileId = tileId
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        onDraggingChanged(true)
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffsetX += dragAmount.x
+                                        dragOffsetY += dragAmount.y
+
+                                        val currentIdx = workingTiles.indexOf(tileId)
+                                        if (currentIdx >= 0 && cellWidthPx > 0f && cellHeightPx > 0f) {
+                                            val curRow = currentIdx / 4
+                                            val curCol = currentIdx % 4
+                                            val colShift = (dragOffsetX / cellWidthPx).roundToInt()
+                                            val rowShift = (dragOffsetY / cellHeightPx).roundToInt()
+                                            val targetCol = (curCol + colShift).coerceIn(0, 3)
+                                            val targetRow = (curRow + rowShift).coerceAtLeast(0)
+                                            val targetIdx = (targetRow * 4 + targetCol)
+                                                .coerceIn(0, workingTiles.lastIndex)
+
+                                            if (targetIdx != currentIdx) {
+                                                val updated = workingTiles.toMutableList()
+                                                val moved = updated.removeAt(currentIdx)
+                                                updated.add(targetIdx, moved)
+                                                workingTiles = updated
+
+                                                val newRow = targetIdx / 4
+                                                val newCol = targetIdx % 4
+                                                dragOffsetX -= (newCol - curCol) * cellWidthPx
+                                                dragOffsetY -= (newRow - curRow) * cellHeightPx
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        draggingTileId = null
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        onDraggingChanged(false)
+                                        onTilesCommitted(workingTiles)
+                                    },
+                                    onDragCancel = {
+                                        draggingTileId = null
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        onDraggingChanged(false)
+                                        onTilesCommitted(workingTiles)
+                                    }
+                                )
+                            }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = quickSettingsTilePreviewIcon(tileId),
+                                contentDescription = tileId.displayLabel,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = tileId.displayLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        if (workingTiles.size > 1) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xB3000000))
+                                    .clickable {
+                                        val updated = workingTiles - tileId
+                                        workingTiles = updated
+                                        onTilesCommitted(updated)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Hide ${tileId.displayLabel}",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(4 - rowTiles.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+private fun quickSettingsTilePreviewIcon(tileId: QuickSettingsTileId): ImageVector = when (tileId) {
+    QuickSettingsTileId.WIFI -> Icons.Filled.Wifi
+    QuickSettingsTileId.SOUND_MODE -> Icons.AutoMirrored.Filled.VolumeUp
+    QuickSettingsTileId.BLUETOOTH -> Icons.Filled.Bluetooth
+    QuickSettingsTileId.AUTO_ROTATE -> Icons.Filled.ScreenRotation
+    QuickSettingsTileId.AIRPLANE_MODE -> Icons.Filled.AirplanemodeActive
+    QuickSettingsTileId.FLASHLIGHT -> Icons.Filled.FlashlightOn
+    QuickSettingsTileId.MOBILE_DATA -> Icons.Filled.SwapVert
+    QuickSettingsTileId.HOTSPOT -> Icons.Filled.WifiTethering
+    QuickSettingsTileId.DO_NOT_DISTURB -> Icons.Filled.DoNotDisturbOn
+    QuickSettingsTileId.POWER_SAVING -> Icons.Filled.BatterySaver
+    QuickSettingsTileId.LOCATION -> Icons.Filled.LocationOn
+    QuickSettingsTileId.SCREEN_RECORD -> Icons.Filled.FiberManualRecord
+    QuickSettingsTileId.DARK_MODE -> Icons.Filled.DarkMode
+    QuickSettingsTileId.LOCK_SCREEN -> Icons.Filled.Lock
+    QuickSettingsTileId.MIRROR -> Icons.AutoMirrored.Filled.ScreenShare
+    QuickSettingsTileId.CUSTOMIZE -> Icons.Filled.Palette
 }
