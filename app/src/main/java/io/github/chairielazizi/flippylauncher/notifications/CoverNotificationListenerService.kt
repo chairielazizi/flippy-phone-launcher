@@ -181,12 +181,13 @@ class CoverNotificationListenerService : NotificationListenerService() {
          * Builds [ActivityOptions] allowing [PendingIntent] launches from the visible cover
          * overlay under Android 16+ background-activity-start restrictions.
          */
-        private fun createPendingIntentLaunchOptions(): android.os.Bundle {
+        private fun createPendingIntentLaunchOptions(displayId: Int? = null): android.os.Bundle {
             return ActivityOptions.makeBasic().apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                    pendingIntentBackgroundActivityStartMode =
-                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                if (displayId != null && displayId != android.view.Display.INVALID_DISPLAY) {
+                    launchDisplayId = displayId
                 }
+                pendingIntentBackgroundActivityStartMode =
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
             }.toBundle()
         }
 
@@ -248,21 +249,13 @@ class CoverNotificationListenerService : NotificationListenerService() {
             val service = activeService
             val targetSbn = service?.findNotificationByKey(model.notificationKey)
 
-            // Records whether ForegroundService accepted the command to hide the cover overlay before launching.
-            val launchAcknowledged = runCatching {
-                context.startService(
-                    ForegroundService.createHideOverlayIntent(
-                        context = context,
-                        packageName = model.packageName
-                    )
-                )
-            }.isSuccess
+            val coverDisplayId = CoverAppLauncher.resolveLaunchDisplayId(context = context, displayId = null)
 
             // App-provided PendingIntent deep-linking into the specific conversation or item.
             val contentIntent = targetSbn?.notification?.contentIntent
             if (contentIntent != null) {
                 val launchedFromIntent = runCatching {
-                    val options = createPendingIntentLaunchOptions()
+                    val options = createPendingIntentLaunchOptions(coverDisplayId)
                     contentIntent.send(context, 0, null, null, null, null, options)
                     true
                 }.getOrElse { error ->
@@ -274,17 +267,25 @@ class CoverNotificationListenerService : NotificationListenerService() {
                     Log.w(NOTIFICATION_LOG_TAG, message)
                     false
                 }
-                if (launchedFromIntent) return true
-            }
-
-            if (!launchAcknowledged) {
-                Log.w(NOTIFICATION_LOG_TAG, "Overlay suppression dispatch failed package=${model.packageName}")
+                if (launchedFromIntent) {
+                    // Hide our cover overlay after dispatching the PendingIntent onto the cover display
+                    // so Samsung's stock cover shade underneath does not flash ahead of the target app.
+                    runCatching {
+                        context.startService(
+                            ForegroundService.createHideOverlayIntent(
+                                context = context,
+                                packageName = model.packageName
+                            )
+                        )
+                    }
+                    return true
+                }
             }
 
             return CoverAppLauncher.launchPackageOnDisplay(
                 context = context,
                 packageName = model.packageName,
-                displayId = runCatching { context.display.displayId }.getOrNull()
+                displayId = coverDisplayId
             )
         }
 

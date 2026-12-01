@@ -33,7 +33,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
@@ -251,42 +254,121 @@ internal fun QuickSettingsPanelTile(
 
             if (isEditing && onTilesChanged != null) {
                 Text(
-                    text = "Tap tiles to show or hide them in your quick settings panel.",
+                    text = "Reorder active tiles with arrows, or hide/add tiles below.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.72f)
                 )
-                FlowRow(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    QuickSettingsTileId.entries.forEach { tileId ->
-                        val isSelected = tileId in activeTiles
-                        Box(
+                    activeTiles.forEachIndexed { index, tileId ->
+                        Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isSelected) ONE_UI_ACTIVE_TILE_BLUE else ONE_UI_INACTIVE_TILE_BG)
-                                .border(
-                                    1.dp,
-                                    if (isSelected) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.2f),
-                                    RoundedCornerShape(16.dp)
-                                )
-                                .clickable {
-                                    val updated = if (isSelected) {
-                                        if (activeTiles.size > 1) activeTiles - tileId else activeTiles
-                                    } else {
-                                        activeTiles + tileId
-                                    }
-                                    onTilesChanged(updated)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0x2BFFFFFF))
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = tileId.displayLabel,
+                                text = "${index + 1}. ${tileId.displayLabel}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            IconButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    val mutable = activeTiles.toMutableList()
+                                    val item = mutable.removeAt(index)
+                                    mutable.add(index - 1, item)
+                                    onTilesChanged(mutable)
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ArrowUpward,
+                                    contentDescription = "Move ${tileId.displayLabel} earlier",
+                                    tint = if (index > 0) Color.White else Color.White.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            IconButton(
+                                enabled = index < activeTiles.lastIndex,
+                                onClick = {
+                                    val mutable = activeTiles.toMutableList()
+                                    val item = mutable.removeAt(index)
+                                    mutable.add(index + 1, item)
+                                    onTilesChanged(mutable)
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ArrowDownward,
+                                    contentDescription = "Move ${tileId.displayLabel} later",
+                                    tint = if (index < activeTiles.lastIndex) Color.White else Color.White.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            IconButton(
+                                enabled = activeTiles.size > 1,
+                                onClick = {
+                                    if (activeTiles.size > 1) {
+                                        onTilesChanged(activeTiles - tileId)
+                                    }
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Hide ${tileId.displayLabel}",
+                                    tint = if (activeTiles.size > 1) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                val hiddenTiles = QuickSettingsTileId.entries.filterNot { it in activeTiles }
+                if (hiddenTiles.isNotEmpty()) {
+                    Text(
+                        text = "Hidden tiles (tap to add)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.65f)
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        hiddenTiles.forEach { tileId ->
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(ONE_UI_INACTIVE_TILE_BG)
+                                    .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                                    .clickable { onTilesChanged(activeTiles + tileId) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = tileId.displayLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
                 }

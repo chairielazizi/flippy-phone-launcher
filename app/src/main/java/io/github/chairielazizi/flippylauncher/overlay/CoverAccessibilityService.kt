@@ -346,10 +346,21 @@ class CoverAccessibilityService : AccessibilityService() {
          * Launches [launchIntent] with optional [launchOptions] (such as target display ID)
          * from the bound [AccessibilityService] context, catching missing or restricted targets.
          */
-        fun startActivityFromLauncherService(launchIntent: Intent, launchOptions: Bundle?): Boolean {
+        fun startActivityFromLauncherService(
+            launchIntent: Intent,
+            launchOptions: Bundle?,
+            targetDisplayId: Int? = null
+        ): Boolean {
             val service = activeServiceRef?.get() ?: return false
             return try {
-                service.startActivity(launchIntent, launchOptions)
+                val launchContext = if (targetDisplayId != null && targetDisplayId != Display.INVALID_DISPLAY) {
+                    val dm = service.getSystemService(DISPLAY_SERVICE) as? DisplayManager
+                    val display = dm?.getDisplay(targetDisplayId)?.takeIf { it.isValid }
+                    if (display != null) runCatching { service.createDisplayContext(display) }.getOrDefault(service) else service
+                } else {
+                    service
+                }
+                launchContext.startActivity(launchIntent, launchOptions)
                 true
             } catch (error: ActivityNotFoundException) {
                 Log.w(LOG_TAG, "Launcher accessibility-service launch target missing", error)

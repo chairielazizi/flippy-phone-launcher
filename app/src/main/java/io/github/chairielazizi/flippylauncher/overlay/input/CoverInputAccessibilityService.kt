@@ -88,17 +88,29 @@ class CoverInputAccessibilityService : AccessibilityService() {
          */
         fun startActivityFromAccessibilityService(
             launchIntent: Intent,
-            launchOptions: Bundle?
+            launchOptions: Bundle?,
+            targetDisplayId: Int? = null
         ): Boolean {
             val service = connectedService ?: return false
 
             return runCatching {
-                service.startActivity(launchIntent, launchOptions)
+                val launchContext = resolveDisplayLaunchContext(service, targetDisplayId)
+                launchContext.startActivity(launchIntent, launchOptions)
                 true
             }.getOrElse { error ->
                 Log.w(TAG, "Accessibility-service launch failed: ${error.message}")
                 false
             }
+        }
+
+        private fun resolveDisplayLaunchContext(service: AccessibilityService, targetDisplayId: Int?): Context {
+            if (targetDisplayId == null || targetDisplayId == android.view.Display.INVALID_DISPLAY) {
+                return service
+            }
+            val displayManager = service.getSystemService(Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager
+            val targetDisplay = displayManager?.getDisplay(targetDisplayId)?.takeIf { it.isValid }
+                ?: return service
+            return runCatching { service.createDisplayContext(targetDisplay) }.getOrDefault(service)
         }
     }
 

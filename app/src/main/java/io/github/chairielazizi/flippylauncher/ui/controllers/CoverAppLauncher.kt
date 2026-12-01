@@ -66,14 +66,16 @@ object CoverAppLauncher {
         // True once our primary input accessibility service accepts the launch, skipping secondary fallbacks.
         val dispatchedViaAccessibility = CoverInputAccessibilityService.startActivityFromAccessibilityService(
             launchIntent = launchIntent,
-            launchOptions = launchOptions
+            launchOptions = launchOptions,
+            targetDisplayId = launchDisplayId
         )
 
         if (dispatchedViaAccessibility) {
             logDebug("Launch dispatched via accessibility service displayId=$launchDisplayId")
         } else if (CoverAccessibilityService.startActivityFromLauncherService(
                 launchIntent = launchIntent,
-                launchOptions = launchOptions
+                launchOptions = launchOptions,
+                targetDisplayId = launchDisplayId
             )
         ) {
             logDebug("Launch dispatched via launcher accessibility service displayId=$launchDisplayId")
