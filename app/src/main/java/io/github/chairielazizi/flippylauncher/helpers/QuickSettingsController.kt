@@ -277,6 +277,40 @@ object QuickSettingsController {
         return subApplied || mainApplied
     }
 
+    /**
+     * Applies manual cover + main screen brightness via Shizuku shell (`settings put system`)
+     * for Samsung One UI devices that guard `sub_screen_brightness` from regular apps.
+     */
+    suspend fun applyBrightnessViaShizuku(percent: Float): Boolean {
+        if (!io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()) {
+            return false
+        }
+        val value = (percent.coerceIn(0f, 1f) * MAX_BRIGHTNESS).roundToInt()
+            .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+        val cmd = "settings put system screen_brightness_mode 0 && " +
+            "settings put system sub_screen_brightness_mode 0 && " +
+            "settings put system screen_brightness $value && " +
+            "settings put system sub_screen_brightness $value"
+        return io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets
+            .executeShellCommand(cmd)
+            .success
+    }
+
+    /**
+     * Applies cover + main screen auto-brightness mode via Shizuku shell (`settings put system`).
+     */
+    suspend fun applyAutoBrightnessViaShizuku(enabled: Boolean): Boolean {
+        if (!io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()) {
+            return false
+        }
+        val mode = if (enabled) 1 else 0
+        val cmd = "settings put system screen_brightness_mode $mode && " +
+            "settings put system sub_screen_brightness_mode $mode"
+        return io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets
+            .executeShellCommand(cmd)
+            .success
+    }
+
     // ---------------------------------------------------------------------
     // Auto-Rotate
     // ---------------------------------------------------------------------

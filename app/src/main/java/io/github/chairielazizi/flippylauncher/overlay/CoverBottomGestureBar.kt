@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -157,9 +159,12 @@ fun CoverBottomGestureBar(
                                 if (!gestureHandled && (lockedVerticalUp || (-totalDy >= swipeUpThresholdPx && abs(totalDy) >= abs(totalDx)))) {
                                     gestureHandled = true
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val isRightZone = size.width > 0 && downStartX >= size.width * 0.5f
-                                    if (isRightZone) {
-                                        (latestOnRightSwipeUp ?: latestOnHome).invoke()
+                                    // On Z Flip 5, both bottom triggers live side-by-side inside the
+                                    // physically reachable bottom-left folder tab (~0%..52% of width):
+                                    // left slot = 0%..26%, right slot (beside it) = 26%..100%.
+                                    val isSecondTriggerZone = size.width > 0 && downStartX >= size.width * 0.26f
+                                    if (isSecondTriggerZone && latestOnRightSwipeUp != null) {
+                                        latestOnRightSwipeUp?.invoke()
                                     } else {
                                         (latestOnLeftSwipeUp ?: latestOnHome).invoke()
                                     }
@@ -173,43 +178,48 @@ fun CoverBottomGestureBar(
                 }
             }
     ) {
-        if (showLeftIndicator) {
-            // Left-aligned pill sitting cleanly in the open left space beside the Z Flip camera cutout.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 24.dp)
-                    .width(58.dp)
-                    .height(4.dp)
-                    .background(
-                        color = Color.White.copy(alpha = 0.72f),
-                        shape = RoundedCornerShape(50)
-                    )
-                    .border(
-                        width = 0.75.dp,
-                        color = Color.Black.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(50)
-                    )
-            )
-        }
-        if (showRightIndicator) {
-            // Subtle right/center trigger bar (e.g. Samsung Wallet swipe-up zone).
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 28.dp)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .background(
-                        color = Color(0xB39AC2FF),
-                        shape = RoundedCornerShape(50)
-                    )
-                    .border(
-                        width = 0.75.dp,
-                        color = Color.Black.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(50)
-                    )
-            )
+        // Both trigger indicators sit side-by-side inside the bottom-left reachable folder-tab
+        // region (clear of the Galaxy Z Flip 5 dual camera cutout on the bottom-right).
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxWidth(0.52f)
+                .padding(start = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showLeftIndicator) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .background(
+                            color = Color.White.copy(alpha = 0.78f),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = Color.Black.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(50)
+                        )
+                )
+            }
+            if (showRightIndicator) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .background(
+                            color = Color(0xCC7DB2FF),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = Color.Black.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(50)
+                        )
+                )
+            }
         }
     }
 }

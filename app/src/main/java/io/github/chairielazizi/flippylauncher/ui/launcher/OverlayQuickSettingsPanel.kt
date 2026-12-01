@@ -86,7 +86,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -135,6 +137,10 @@ internal fun QuickSettingsPanelTile(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val qsScope = rememberCoroutineScope()
+    val hasShizuku = remember {
+        io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()
+    }
 
     var wifiEnabled by remember { mutableStateOf(QuickSettingsController.isWifiEnabled(context)) }
     var ringerMode by remember { mutableStateOf(QuickSettingsController.getRingerMode(context)) }
@@ -552,13 +558,21 @@ internal fun QuickSettingsPanelTile(
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
-                    if (canWriteSettings) {
+                    val canControlBrightness = canWriteSettings || hasShizuku
+                    if (canControlBrightness) {
                         Slider(
                             value = brightnessPercent,
                             onValueChange = { updated ->
                                 brightnessPercent = updated
                                 autoBrightnessEnabled = false
                                 QuickSettingsController.setBrightnessPercent(context, updated)
+                            },
+                            onValueChangeFinished = {
+                                if (hasShizuku) {
+                                    qsScope.launch {
+                                        QuickSettingsController.applyBrightnessViaShizuku(brightnessPercent)
+                                    }
+                                }
                             },
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
@@ -589,19 +603,25 @@ internal fun QuickSettingsPanelTile(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (canWriteSettings && autoBrightnessEnabled) ONE_UI_ACTIVE_TILE_BLUE
+                                if (canControlBrightness && autoBrightnessEnabled) ONE_UI_ACTIVE_TILE_BLUE
                                 else ONE_UI_INACTIVE_TILE_BG
                             )
                             .clickable {
-                                if (!canWriteSettings) {
+                                if (!canControlBrightness) {
                                     onDismiss()
                                     QuickSettingsController.launchSettingsIntent(
                                         context,
                                         QuickSettingsController.createWriteSettingsPermissionIntent(context)
                                     )
                                 } else {
+                                    val nextAuto = !autoBrightnessEnabled
+                                    autoBrightnessEnabled = nextAuto
                                     QuickSettingsController.toggleAutoBrightness(context)
-                                    autoBrightnessEnabled = QuickSettingsController.isAutoBrightnessEnabled(context)
+                                    if (hasShizuku) {
+                                        qsScope.launch {
+                                            QuickSettingsController.applyAutoBrightnessViaShizuku(nextAuto)
+                                        }
+                                    }
                                 }
                             },
                         contentAlignment = Alignment.Center
