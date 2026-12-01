@@ -13,7 +13,7 @@ internal enum class HomeVerticalSwipeAction {
  * Resolves a vertical drag on the cover home page into [HomeVerticalSwipeAction]:
  * - Swipe down starting on the **upper/right half** (`startX >= widthPx / 2`) opens Power Control / Quick Settings.
  * - Swipe down starting on the **upper/left half** (`startX < widthPx / 2`) opens Notifications.
- * - Swipe up also opens Power Control / Quick Settings.
+ * - Swipe up is ignored (upper-right swipe down owns Quick Settings).
  */
 internal fun resolveHomeVerticalSwipeAction(
     startX: Float,
@@ -32,7 +32,6 @@ internal fun resolveHomeVerticalSwipeAction(
                 HomeVerticalSwipeAction.OPEN_NOTIFICATIONS
             }
         }
-        cumulativeDragY <= -thresholdPx -> HomeVerticalSwipeAction.OPEN_POWER_CONTROL
         else -> HomeVerticalSwipeAction.NONE
     }
 }

@@ -249,9 +249,21 @@ class CoverNotificationListenerService : NotificationListenerService() {
             val service = activeService
             val targetSbn = service?.findNotificationByKey(model.notificationKey)
 
-            val coverDisplayId = CoverAppLauncher.resolveLaunchDisplayId(context = context, displayId = null)
+            val coverDisplayId = io.github.chairielazizi.flippylauncher.helpers.CoverDisplayHelper(context)
+                .getCoverDisplayId()
+                ?: CoverAppLauncher.resolveLaunchDisplayId(context = context, displayId = null)
 
-            // App-provided PendingIntent deep-linking into the specific conversation or item.
+            // On secondary cover displays, launch the notification's source app directly through
+            // CoverAppLauncher's BAL-exempt cover-display channel so Samsung's stock cover
+            // notification overlay underneath never hijacks the transition.
+            val launchedDirectly = CoverAppLauncher.launchPackageOnDisplay(
+                context = context,
+                packageName = model.packageName,
+                displayId = coverDisplayId
+            )
+            if (launchedDirectly) return true
+
+            // Fallback to the notification's PendingIntent if the package has no main launcher activity.
             val contentIntent = targetSbn?.notification?.contentIntent
             if (contentIntent != null) {
                 val launchedFromIntent = runCatching {
@@ -268,8 +280,6 @@ class CoverNotificationListenerService : NotificationListenerService() {
                     false
                 }
                 if (launchedFromIntent) {
-                    // Hide our cover overlay after dispatching the PendingIntent onto the cover display
-                    // so Samsung's stock cover shade underneath does not flash ahead of the target app.
                     runCatching {
                         context.startService(
                             ForegroundService.createHideOverlayIntent(
@@ -282,23 +292,18 @@ class CoverNotificationListenerService : NotificationListenerService() {
                 }
             }
 
-            return CoverAppLauncher.launchPackageOnDisplay(
-                context = context,
-                packageName = model.packageName,
-                displayId = coverDisplayId
-            )
+            return false
         }
 
-        /** Hides the cover overlay and launches [packageName] directly on the current display. */
+        /** Launches [packageName] directly on the cover display via [CoverAppLauncher]. */
         fun launchNotificationSourceApp(context: Context, packageName: String): Boolean {
-
-            runCatching {
-                context.startService(ForegroundService.createHideOverlayIntent(context, packageName))
-            }
+            val coverDisplayId = io.github.chairielazizi.flippylauncher.helpers.CoverDisplayHelper(context)
+                .getCoverDisplayId()
+                ?: CoverAppLauncher.resolveLaunchDisplayId(context = context, displayId = null)
             return CoverAppLauncher.launchPackageOnDisplay(
                 context = context,
                 packageName = packageName,
-                displayId = runCatching { context.display.displayId }.getOrNull()
+                displayId = coverDisplayId
             )
         }
 

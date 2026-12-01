@@ -272,11 +272,14 @@ enum class FloatingDockStyle {
 	CIRCULAR_PILL
 }
 
+const val DEFAULT_CATEGORY_ICON_KEY = "folder"
+
 /** User-defined app category for grouping apps on the cover screen app grid. */
 data class CustomAppCategory(
 	val id: String,
 	val name: String,
-	val packageNames: List<String> = emptyList()
+	val packageNames: List<String> = emptyList(),
+	val iconKey: String = DEFAULT_CATEGORY_ICON_KEY
 )
 
 /**
@@ -419,7 +422,8 @@ private fun decodeCustomAppCategories(raw: String?): List<CustomAppCategory> {
 						}
 					}
 				}.distinct()
-				add(CustomAppCategory(id = id, name = name, packageNames = packages))
+				val iconKey = obj.optString("icon").trim().ifEmpty { DEFAULT_CATEGORY_ICON_KEY }
+				add(CustomAppCategory(id = id, name = name, packageNames = packages, iconKey = iconKey))
 			}
 		}
 	}.getOrDefault(emptyList())
@@ -431,6 +435,7 @@ private fun encodeCustomAppCategories(categories: List<CustomAppCategory>): Stri
 		val obj = JSONObject().apply {
 			put("id", category.id)
 			put("name", category.name)
+			put("icon", category.iconKey.ifBlank { DEFAULT_CATEGORY_ICON_KEY })
 			put("packages", org.json.JSONArray(category.packageNames.distinct()))
 		}
 		array.put(obj)

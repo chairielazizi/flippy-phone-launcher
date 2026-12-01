@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -133,6 +134,7 @@ internal fun QuickSettingsPanelTile(
     var locationEnabled by remember { mutableStateOf(QuickSettingsController.isLocationEnabled(context)) }
     var darkModeEnabled by remember { mutableStateOf(QuickSettingsController.isDarkModeEnabled(context)) }
     var canWriteSettings by remember { mutableStateOf(QuickSettingsController.canWriteSystemSettings(context)) }
+    var autoBrightnessEnabled by remember { mutableStateOf(QuickSettingsController.isAutoBrightnessEnabled(context)) }
     var brightnessPercent by remember { mutableFloatStateOf(QuickSettingsController.getBrightnessPercent(context)) }
     val torchCameraId = remember { QuickSettingsController.resolveTorchCameraId(context) }
     var isEditing by remember { mutableStateOf(false) }
@@ -149,6 +151,7 @@ internal fun QuickSettingsPanelTile(
         locationEnabled = QuickSettingsController.isLocationEnabled(context)
         darkModeEnabled = QuickSettingsController.isDarkModeEnabled(context)
         canWriteSettings = QuickSettingsController.canWriteSystemSettings(context)
+        autoBrightnessEnabled = QuickSettingsController.isAutoBrightnessEnabled(context)
         brightnessPercent = QuickSettingsController.getBrightnessPercent(context)
     }
 
@@ -589,13 +592,13 @@ internal fun QuickSettingsPanelTile(
                     }
                 }
 
-                // One UI pill-shaped Brightness bar
+                // One UI pill-shaped Brightness bar + Auto-Brightness toggle
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
                         .background(Color(0x2BFFFFFF))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -610,6 +613,7 @@ internal fun QuickSettingsPanelTile(
                             value = brightnessPercent,
                             onValueChange = { updated ->
                                 brightnessPercent = updated
+                                autoBrightnessEnabled = false
                                 QuickSettingsController.setBrightnessPercent(context, updated)
                             },
                             modifier = Modifier.weight(1f),
@@ -623,16 +627,46 @@ internal fun QuickSettingsPanelTile(
                         Text(
                             text = "Tap to allow brightness control",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = Color.White.copy(alpha = 0.9f),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable {
+                                    onDismiss()
                                     QuickSettingsController.launchSettingsIntent(
                                         context,
                                         QuickSettingsController.createWriteSettingsPermissionIntent(context)
                                     )
                                 }
                                 .padding(vertical = 8.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (canWriteSettings && autoBrightnessEnabled) ONE_UI_ACTIVE_TILE_BLUE
+                                else ONE_UI_INACTIVE_TILE_BG
+                            )
+                            .clickable {
+                                if (!canWriteSettings) {
+                                    onDismiss()
+                                    QuickSettingsController.launchSettingsIntent(
+                                        context,
+                                        QuickSettingsController.createWriteSettingsPermissionIntent(context)
+                                    )
+                                } else {
+                                    QuickSettingsController.toggleAutoBrightness(context)
+                                    autoBrightnessEnabled = QuickSettingsController.isAutoBrightnessEnabled(context)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.BrightnessAuto,
+                            contentDescription = "Auto brightness",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

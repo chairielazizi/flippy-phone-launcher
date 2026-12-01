@@ -32,7 +32,7 @@ class CoverHomeGesturePolicyTest {
     }
 
     @Test
-    fun `swipe up opens power control`() {
+    fun `swipe up returns none`() {
         val action = resolveHomeVerticalSwipeAction(
             startX = 360f,
             startY = 500f,
@@ -41,7 +41,7 @@ class CoverHomeGesturePolicyTest {
             cumulativeDragY = -80f,
             thresholdPx = 44f
         )
-        assertEquals(HomeVerticalSwipeAction.OPEN_POWER_CONTROL, action)
+        assertEquals(HomeVerticalSwipeAction.NONE, action)
     }
 
     @Test

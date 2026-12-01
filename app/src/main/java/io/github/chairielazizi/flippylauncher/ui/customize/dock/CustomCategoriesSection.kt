@@ -47,7 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory
 import io.github.chairielazizi.flippylauncher.models.AppModel
+import io.github.chairielazizi.flippylauncher.ui.launcher.CATEGORY_ICON_OPTIONS
 import io.github.chairielazizi.flippylauncher.ui.launcher.rememberPackageIconBitmap
+import io.github.chairielazizi.flippylauncher.ui.launcher.resolveCategoryIcon
 import java.util.UUID
 
 /**
@@ -119,6 +121,20 @@ internal fun CustomCategoriesSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = resolveCategoryIcon(category.iconKey),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = category.name,
@@ -152,11 +168,12 @@ internal fun CustomCategoriesSection(
 
     editingCategory?.let { target ->
         CategoryNameDialog(
-            title = if (isCreatingNew) "New category" else "Rename category",
+            title = if (isCreatingNew) "New category" else "Edit category",
             initialName = target.name,
+            initialIconKey = target.iconKey,
             onDismiss = { editingCategory = null },
-            onConfirm = { newName ->
-                onUpsertCategory(target.copy(name = newName))
+            onConfirm = { newName, newIconKey ->
+                onUpsertCategory(target.copy(name = newName, iconKey = newIconKey))
                 editingCategory = null
             }
         )
@@ -179,28 +196,71 @@ internal fun CustomCategoriesSection(
 private fun CategoryNameDialog(
     title: String,
     initialName: String,
+    initialIconKey: String,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (String, String) -> Unit
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
+    var selectedIconKey by remember(initialIconKey) { mutableStateOf(initialIconKey) }
     val trimmed = name.trim()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Category name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Category name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Icon",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(CATEGORY_ICON_OPTIONS, key = { it.first }) { (key, icon) ->
+                        val isSelected = selectedIconKey == key
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable { selectedIconKey = key },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = key,
+                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(
                 enabled = trimmed.isNotEmpty(),
-                onClick = { onConfirm(trimmed) }
+                onClick = { onConfirm(trimmed, selectedIconKey) }
             ) {
                 Text("Save")
             }

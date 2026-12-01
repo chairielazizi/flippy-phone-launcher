@@ -5,23 +5,60 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory
 import io.github.chairielazizi.flippylauncher.models.AppModel
+
+internal val CATEGORY_ICON_OPTIONS: List<Pair<String, ImageVector>> = listOf(
+    "folder" to Icons.Rounded.Folder,
+    "chat" to Icons.Rounded.ChatBubble,
+    "music" to Icons.Rounded.MusicNote,
+    "work" to Icons.Rounded.Work,
+    "games" to Icons.Rounded.SportsEsports,
+    "camera" to Icons.Rounded.CameraAlt,
+    "shopping" to Icons.Rounded.ShoppingBag,
+    "finance" to Icons.Rounded.AccountBalanceWallet,
+    "travel" to Icons.Rounded.DirectionsCar,
+    "star" to Icons.Rounded.Star,
+    "globe" to Icons.Rounded.Public,
+    "apps" to Icons.Rounded.Apps
+)
+
+internal fun resolveCategoryIcon(iconKey: String): ImageVector {
+    return CATEGORY_ICON_OPTIONS.firstOrNull { it.first == iconKey }?.second ?: Icons.Rounded.Folder
+}
 
 /**
  * Filters [apps] by optional [selectedCategory] first and then by [query] (case-insensitive
@@ -47,8 +84,8 @@ internal fun filterAppsForCategoryAndQuery(
 }
 
 /**
- * Compact horizontal category chip strip shown on the cover app grid when the user has
- * configured at least one [CustomAppCategory].
+ * Compact icon-based category switcher shown on the cover app grid, with the active category
+ * title displayed cleanly underneath the icon row.
  */
 @Composable
 internal fun CoverCategoryFilterBar(
@@ -57,56 +94,73 @@ internal fun CoverCategoryFilterBar(
     onSelectCategory: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyRow(
+    val activeLabel = categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "All apps"
+
+    Column(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        item(key = "all") {
-            CategoryChip(
-                label = "All",
-                selected = selectedCategoryId == null,
-                onClick = { onSelectCategory(null) }
-            )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            item(key = "all") {
+                CategoryIconButton(
+                    icon = Icons.Rounded.Apps,
+                    contentDescription = "All apps",
+                    selected = selectedCategoryId == null,
+                    onClick = { onSelectCategory(null) }
+                )
+            }
+            items(categories, key = { it.id }) { category ->
+                CategoryIconButton(
+                    icon = resolveCategoryIcon(category.iconKey),
+                    contentDescription = category.name,
+                    selected = selectedCategoryId == category.id,
+                    onClick = {
+                        onSelectCategory(if (selectedCategoryId == category.id) null else category.id)
+                    }
+                )
+            }
         }
-        items(categories, key = { it.id }) { category ->
-            CategoryChip(
-                label = category.name,
-                selected = selectedCategoryId == category.id,
-                onClick = {
-                    onSelectCategory(if (selectedCategoryId == category.id) null else category.id)
-                }
-            )
-        }
+        Text(
+            text = activeLabel,
+            color = Color.White.copy(alpha = 0.88f),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
-private fun CategoryChip(
-    label: String,
+private fun CategoryIconButton(
+    icon: ImageVector,
+    contentDescription: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    val bgColor = if (selected) Color(0xCCFFFFFF) else Color(0x66161922)
-    val textColor = if (selected) Color(0xFF10131A) else Color.White
+    val bgColor = if (selected) Color(0xE6FFFFFF) else Color(0x66161922)
+    val tintColor = if (selected) Color(0xFF10131A) else Color.White
     val borderColor = if (selected) Color.White else Color(0x4DFFFFFF)
 
     Box(
         modifier = Modifier
-            .clip(shape)
+            .size(34.dp)
+            .clip(CircleShape)
             .background(bgColor)
-            .border(1.dp, borderColor, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .border(1.dp, borderColor, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = textColor,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tintColor,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

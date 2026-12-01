@@ -193,6 +193,44 @@ object QuickSettingsController {
         return (raw.toFloat() / MAX_BRIGHTNESS).coerceIn(0f, 1f)
     }
 
+    /** Returns true when system adaptive/auto brightness mode is currently enabled. */
+    fun isAutoBrightnessEnabled(context: Context): Boolean {
+        return runCatching {
+            Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Toggles system adaptive/auto brightness mode. Requires [canWriteSystemSettings];
+     * opens the write-settings permission screen when missing.
+     */
+    fun toggleAutoBrightness(context: Context): ToggleOutcome {
+        if (!canWriteSystemSettings(context)) {
+            return openSettingsOrFail(context, createWriteSettingsPermissionIntent(context))
+        }
+        val nextMode = if (isAutoBrightnessEnabled(context)) {
+            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+        } else {
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        }
+        val applied = runCatching {
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                nextMode
+            )
+            true
+        }.getOrElse { error ->
+            Log.w(LOG_TAG, "Auto-brightness toggle failed: ${error.message}")
+            false
+        }
+        return if (applied) ToggleOutcome.Changed else ToggleOutcome.Failed
+    }
+
     /** Requires [canWriteSystemSettings] to be true; returns false otherwise (no-op). */
     fun setBrightnessPercent(context: Context, percent: Float): Boolean {
         if (!canWriteSystemSettings(context)) return false
@@ -422,8 +460,6 @@ object QuickSettingsController {
      */
     fun launchSettingsIntent(context: Context, intent: Intent): Boolean {
         return runCatching {
-            // Package name of the system settings UI taking over the screen; passed to ForegroundService
-            // so the overlay stays hidden until the user leaves Settings.
             val targetPackage = runCatching {
                 context.packageManager
                     .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
@@ -431,19 +467,22 @@ object QuickSettingsController {
                     ?.packageName
             }.getOrNull() ?: "com.android.settings"
 
-            runCatching {
-                context.startService(ForegroundService.createHideOverlayIntent(context, targetPackage))
+            val preparedIntent = Intent(intent).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
-
-            // Non-Activity callers require FLAG_ACTIVITY_NEW_TASK; MULTIPLE_TASK + CLEAR_TOP
-            // keep the settings screen isolated and fresh on the active display.
-            intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP
-            )
-            context.startActivity(intent)
-            true
+            val coverDisplayId = CoverDisplayHelper(context).getCoverDisplayId()
+            val launched = io.github.chairielazizi.flippylauncher.ui.controllers.CoverAppLauncher
+                .launchIntentOnDisplay(
+                    context = context,
+                    intent = preparedIntent,
+                    displayId = coverDisplayId
+                )
+            if (launched) {
+                runCatching {
+                    context.startService(ForegroundService.createHideOverlayIntent(context, targetPackage))
+                }
+            }
+            launched
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Unable to launch settings intent ${intent.action}: ${error.message}")
             false

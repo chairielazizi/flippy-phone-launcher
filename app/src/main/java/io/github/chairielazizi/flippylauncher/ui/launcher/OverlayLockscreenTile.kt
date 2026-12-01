@@ -210,6 +210,7 @@ internal fun LockAndDockTile(
             visible = showExpandedMedia,
             onDismiss = { showExpandedMedia = false },
             onLaunchSourceApp = { media ->
+                showExpandedMedia = false
                 CoverNotificationListenerService.launchNotificationSourceApp(
                     context,
                     media.packageName

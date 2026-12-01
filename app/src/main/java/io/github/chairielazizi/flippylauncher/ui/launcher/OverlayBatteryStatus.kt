@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -157,10 +159,18 @@ internal fun BatteryStatusPill(status: BatteryStatusSnapshot, modifier: Modifier
         }
 
         Text(
-            text = if (status.isCharging) "${status.levelPercent}% CHG" else "${status.levelPercent}%",
+            text = "${status.levelPercent}%",
             style = CoverOneUIType.chipLabel,
             color = Color.White,
             maxLines = 1
         )
+        if (status.isCharging) {
+            androidx.compose.material3.Icon(
+                imageVector = androidx.compose.material.icons.Icons.Filled.Bolt,
+                contentDescription = "Charging",
+                tint = Color(0xFF4ADE80),
+                modifier = Modifier.size(13.dp)
+            )
+        }
     }
 }
