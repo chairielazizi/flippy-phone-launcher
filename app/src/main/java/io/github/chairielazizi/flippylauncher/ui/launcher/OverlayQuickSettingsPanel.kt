@@ -28,22 +28,34 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import android.media.AudioManager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ScreenLockRotation
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,9 +119,16 @@ internal fun QuickSettingsPanelTile(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var wifiEnabled by remember { mutableStateOf(QuickSettingsController.isWifiEnabled(context)) }
+    var ringerMode by remember { mutableStateOf(QuickSettingsController.getRingerMode(context)) }
     var bluetoothEnabled by remember { mutableStateOf(QuickSettingsController.isBluetoothEnabled(context)) }
     var flashlightEnabled by remember { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(QuickSettingsController.isAutoRotateEnabled(context)) }
+    var mobileDataEnabled by remember { mutableStateOf(QuickSettingsController.isMobileDataEnabled(context)) }
+    var airplaneModeEnabled by remember { mutableStateOf(QuickSettingsController.isAirplaneModeEnabled(context)) }
+    var dndEnabled by remember { mutableStateOf(QuickSettingsController.isDoNotDisturbEnabled(context)) }
+    var powerSaveEnabled by remember { mutableStateOf(QuickSettingsController.isPowerSaveModeEnabled(context)) }
+    var locationEnabled by remember { mutableStateOf(QuickSettingsController.isLocationEnabled(context)) }
+    var darkModeEnabled by remember { mutableStateOf(QuickSettingsController.isDarkModeEnabled(context)) }
     var canWriteSettings by remember { mutableStateOf(QuickSettingsController.canWriteSystemSettings(context)) }
     var brightnessPercent by remember { mutableFloatStateOf(QuickSettingsController.getBrightnessPercent(context)) }
     val torchCameraId = remember { QuickSettingsController.resolveTorchCameraId(context) }
@@ -117,8 +136,15 @@ internal fun QuickSettingsPanelTile(
 
     fun refreshSystemState() {
         wifiEnabled = QuickSettingsController.isWifiEnabled(context)
+        ringerMode = QuickSettingsController.getRingerMode(context)
         bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
         autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
+        mobileDataEnabled = QuickSettingsController.isMobileDataEnabled(context)
+        airplaneModeEnabled = QuickSettingsController.isAirplaneModeEnabled(context)
+        dndEnabled = QuickSettingsController.isDoNotDisturbEnabled(context)
+        powerSaveEnabled = QuickSettingsController.isPowerSaveModeEnabled(context)
+        locationEnabled = QuickSettingsController.isLocationEnabled(context)
+        darkModeEnabled = QuickSettingsController.isDarkModeEnabled(context)
         canWriteSettings = QuickSettingsController.canWriteSystemSettings(context)
         brightnessPercent = QuickSettingsController.getBrightnessPercent(context)
     }
@@ -298,6 +324,24 @@ internal fun QuickSettingsPanelTile(
                                     }
                                 )
 
+                                QuickSettingsTileId.SOUND_MODE -> OneUiCircularTile(
+                                    label = when (ringerMode) {
+                                        AudioManager.RINGER_MODE_VIBRATE -> "Vibrate"
+                                        AudioManager.RINGER_MODE_SILENT -> "Mute"
+                                        else -> "Sound"
+                                    },
+                                    icon = when (ringerMode) {
+                                        AudioManager.RINGER_MODE_VIBRATE -> Icons.Filled.Vibration
+                                        AudioManager.RINGER_MODE_SILENT -> Icons.AutoMirrored.Filled.VolumeOff
+                                        else -> Icons.AutoMirrored.Filled.VolumeUp
+                                    },
+                                    isActive = ringerMode != AudioManager.RINGER_MODE_SILENT,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        ringerMode = QuickSettingsController.cycleRingerMode(context)
+                                    }
+                                )
+
                                 QuickSettingsTileId.BLUETOOTH -> OneUiCircularTile(
                                     label = "Bluetooth",
                                     icon = if (bluetoothEnabled) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled,
@@ -306,6 +350,28 @@ internal fun QuickSettingsPanelTile(
                                     onClick = {
                                         QuickSettingsController.toggleBluetooth(context)
                                         bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.AUTO_ROTATE -> OneUiCircularTile(
+                                    label = "Rotate",
+                                    icon = if (autoRotateEnabled) Icons.Filled.ScreenRotation else Icons.Filled.ScreenLockRotation,
+                                    isActive = autoRotateEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        QuickSettingsController.toggleAutoRotate(context)
+                                        autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.MOBILE_DATA -> OneUiCircularTile(
+                                    label = "Mobile data",
+                                    icon = Icons.Filled.SwapVert,
+                                    isActive = mobileDataEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openMobileDataSettings(context)
                                     }
                                 )
 
@@ -324,14 +390,80 @@ internal fun QuickSettingsPanelTile(
                                     }
                                 )
 
-                                QuickSettingsTileId.AUTO_ROTATE -> OneUiCircularTile(
-                                    label = "Rotate",
-                                    icon = if (autoRotateEnabled) Icons.Filled.ScreenRotation else Icons.Filled.ScreenLockRotation,
-                                    isActive = autoRotateEnabled,
+                                QuickSettingsTileId.SCREEN_RECORD -> OneUiCircularTile(
+                                    label = "Screen rec",
+                                    icon = Icons.Filled.FiberManualRecord,
+                                    isActive = false,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        QuickSettingsController.toggleAutoRotate(context)
-                                        autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
+                                        onDismiss()
+                                        QuickSettingsController.launchScreenRecorder(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.DO_NOT_DISTURB -> OneUiCircularTile(
+                                    label = "DND",
+                                    icon = Icons.Filled.DoNotDisturbOn,
+                                    isActive = dndEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        QuickSettingsController.toggleDoNotDisturb(context)
+                                        dndEnabled = QuickSettingsController.isDoNotDisturbEnabled(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.POWER_SAVING -> OneUiCircularTile(
+                                    label = "Power save",
+                                    icon = Icons.Filled.BatterySaver,
+                                    isActive = powerSaveEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openPowerSavingSettings(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.LOCATION -> OneUiCircularTile(
+                                    label = "Location",
+                                    icon = Icons.Filled.LocationOn,
+                                    isActive = locationEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openLocationSettings(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.AIRPLANE_MODE -> OneUiCircularTile(
+                                    label = "Airplane",
+                                    icon = Icons.Filled.AirplanemodeActive,
+                                    isActive = airplaneModeEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openAirplaneModeSettings(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.HOTSPOT -> OneUiCircularTile(
+                                    label = "Hotspot",
+                                    icon = Icons.Filled.WifiTethering,
+                                    isActive = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openHotspotSettings(context)
+                                    }
+                                )
+
+                                QuickSettingsTileId.DARK_MODE -> OneUiCircularTile(
+                                    label = "Dark mode",
+                                    icon = Icons.Filled.DarkMode,
+                                    isActive = darkModeEnabled,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDismiss()
+                                        QuickSettingsController.openDisplaySettings(context)
                                     }
                                 )
 

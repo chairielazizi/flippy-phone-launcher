@@ -433,6 +433,8 @@ class CoverAccessibilityService : AccessibilityService() {
     private var attachedCircularPillSizeDp: Float? = null
     private var circularDockX: Int? = null
     private var circularDockY: Int? = null
+    private var topShadeBarSurface: CoverComposeSurface? = null
+    private var globalShadeOverlaySurface: CoverComposeSurface? = null
     private val homeNavigationRequests = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
     /**
@@ -688,6 +690,8 @@ class CoverAccessibilityService : AccessibilityService() {
         launcherSurface?.setTouchable(touchable)
         if (touchable) {
             detachGestureBar(reason = "launcher_touchable")
+            detachTopShadeBar(reason = "launcher_touchable")
+            detachGlobalShadeOverlay(reason = "launcher_touchable")
             if (currentFloatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
                 attachFloatingDockIfNeeded()
             } else {
@@ -695,6 +699,7 @@ class CoverAccessibilityService : AccessibilityService() {
             }
         } else {
             attachGestureBarIfNeeded()
+            attachTopShadeBarIfNeeded()
             attachFloatingDockIfNeeded()
         }
     }
@@ -775,6 +780,8 @@ class CoverAccessibilityService : AccessibilityService() {
     /** Safely detaches [launcherSurface] and any companion gesture bar, clearing local references. */
     private fun detachLauncherSurface(reason: String) {
         detachGestureBar(reason = reason)
+        detachTopShadeBar(reason = reason)
+        detachGlobalShadeOverlay(reason = reason)
         detachFloatingDock(reason = reason)
         val surface = launcherSurface ?: return
         launcherSurface = null
@@ -982,6 +989,145 @@ class CoverAccessibilityService : AccessibilityService() {
         runCatching { dock.detach() }
             .onFailure { error ->
                 Log.w(LAUNCHER_SURFACE_LOG_TAG, "Floating dock detach failed reason=$reason: ${error.message}")
+            }
+    }
+
+    /** Mounts an invisible top-edge swipe strip over foreground cover apps for consistent shades. */
+    private fun attachTopShadeBarIfNeeded() {
+        val coverDisplayId = launcherSurface?.activeDisplayId()
+            ?.takeIf { it != Display.DEFAULT_DISPLAY }
+            ?: return
+        val existingBar = topShadeBarSurface
+        if (existingBar != null &&
+            existingBar.isAttached() &&
+            existingBar.activeDisplayId() == coverDisplayId
+        ) {
+            return
+        }
+        detachTopShadeBar(reason = "reattach_top_shade_bar")
+
+        val coverDisplay = (getSystemService(DISPLAY_SERVICE) as? DisplayManager)
+            ?.getDisplay(coverDisplayId)
+            ?.takeIf { it.isValid }
+            ?: return
+        val density = createDisplayContext(coverDisplay).resources.displayMetrics.density
+        val barHeightPx = (TOP_SHADE_BAR_HEIGHT.value * density).toInt().coerceAtLeast(1)
+
+        val config = io.github.chairielazizi.flippylauncher.overlay.surface.CoverSurfaceWindowConfig(
+            width = WindowManager.LayoutParams.MATCH_PARENT,
+            height = barHeightPx,
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            extraFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        )
+        val barSurface = CoverComposeSurface(
+            hostContext = this,
+            windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            logTag = LAUNCHER_SURFACE_LOG_TAG
+        )
+        val attached = barSurface.attach(display = coverDisplay, windowConfig = config) {
+            CoverTopShadeBar(
+                onOpenNotifications = { showGlobalShadeOverlay(showQuickSettings = false) },
+                onOpenQuickSettings = { showGlobalShadeOverlay(showQuickSettings = true) }
+            )
+        }
+        if (attached) {
+            topShadeBarSurface = barSurface
+        }
+    }
+
+    /** Detaches the top-edge shade gesture strip if currently mounted. */
+    private fun detachTopShadeBar(reason: String) {
+        val bar = topShadeBarSurface ?: return
+        topShadeBarSurface = null
+        runCatching { bar.detach() }
+            .onFailure { error ->
+                Log.w(LAUNCHER_SURFACE_LOG_TAG, "Top shade bar detach failed reason=$reason: ${error.message}")
+            }
+    }
+
+    /** Shows Flippy Phone Launcher's One UI Quick Settings or Notifications shade over a foreground app. */
+    private fun showGlobalShadeOverlay(showQuickSettings: Boolean) {
+        val coverDisplayId = launcherSurface?.activeDisplayId()
+            ?.takeIf { it != Display.DEFAULT_DISPLAY }
+            ?: return
+        val coverDisplay = (getSystemService(DISPLAY_SERVICE) as? DisplayManager)
+            ?.getDisplay(coverDisplayId)
+            ?.takeIf { it.isValid }
+            ?: return
+        val host = launcherHost ?: return
+
+        detachGlobalShadeOverlay(reason = "replace_global_shade")
+
+        val shadeSurface = CoverComposeSurface(
+            hostContext = this,
+            windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            logTag = LAUNCHER_SURFACE_LOG_TAG
+        )
+        val attached = shadeSurface.attach(display = coverDisplay) {
+            val settings by host.settings.collectAsStateWithLifecycle(
+                initialValue = io.github.chairielazizi.flippylauncher.datastore.LauncherSettings()
+            )
+            val notifications by io.github.chairielazizi.flippylauncher.notifications.CoverNotificationListenerService
+                .activeNotificationsFlow()
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            val hazeState = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
+            val overlayScope = androidx.compose.runtime.rememberCoroutineScope()
+            val swipeThresholdPx = 56f * androidx.compose.ui.platform.LocalDensity.current.density
+
+            CoverOSTheme(
+                themePreference = settings.themePreference,
+                accentColor = settings.accentColor,
+                panelCornerRadiusDp = settings.panelCornerRadiusDp
+            ) {
+                if (showQuickSettings) {
+                    io.github.chairielazizi.flippylauncher.ui.launcher.QuickSettingsPanelTile(
+                        onDismiss = { detachGlobalShadeOverlay(reason = "user_dismiss_qs") },
+                        swipeUpThresholdPx = swipeThresholdPx,
+                        hazeState = hazeState,
+                        enabledTiles = settings.quickSettingsTiles,
+                        onTilesChanged = { updated ->
+                            overlayScope.launch {
+                                runCatching { host.launcherSettingsStore.setQuickSettingsTiles(updated) }
+                            }
+                        },
+                        onRequestScreenOff = { requestScreenOff() },
+                        onRequestMirror = {
+                            detachGlobalShadeOverlay(reason = "launch_mirror")
+                            val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
+                                .createIntent(this@CoverAccessibilityService)
+                            startActivity(mirrorIntent)
+                        },
+                        onOpenCustomize = {
+                            detachGlobalShadeOverlay(reason = "open_customize")
+                            host.onOpenCustomize()
+                        }
+                    )
+                } else {
+                    io.github.chairielazizi.flippylauncher.ui.NotificationsPanelTile(
+                        notifications = notifications,
+                        onNotificationOpen = { model ->
+                            detachGlobalShadeOverlay(reason = "open_notification")
+                            io.github.chairielazizi.flippylauncher.notifications.CoverNotificationListenerService
+                                .openNotificationFromOverlay(this@CoverAccessibilityService, model)
+                        },
+                        hazeState = hazeState,
+                        onDismissPanel = { detachGlobalShadeOverlay(reason = "user_dismiss_notifs") }
+                    )
+                }
+            }
+        }
+        if (attached) {
+            globalShadeOverlaySurface = shadeSurface
+        }
+    }
+
+    /** Detaches the global Quick Settings / Notifications shade overlay if currently visible. */
+    private fun detachGlobalShadeOverlay(reason: String) {
+        val shade = globalShadeOverlaySurface ?: return
+        globalShadeOverlaySurface = null
+        runCatching { shade.detach() }
+            .onFailure { error ->
+                Log.w(LAUNCHER_SURFACE_LOG_TAG, "Global shade detach failed reason=$reason: ${error.message}")
             }
     }
 

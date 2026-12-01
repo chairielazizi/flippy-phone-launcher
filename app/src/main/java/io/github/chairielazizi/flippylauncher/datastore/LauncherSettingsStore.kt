@@ -222,9 +222,18 @@ private object LauncherPreferencesKeys {
 /** Toggleable & reorderable tiles available in the cover One UI Quick Settings panel. */
 enum class QuickSettingsTileId(val displayLabel: String) {
 	WIFI("Wi-Fi"),
+	SOUND_MODE("Sound"),
 	BLUETOOTH("Bluetooth"),
-	FLASHLIGHT("Flashlight"),
 	AUTO_ROTATE("Auto-rotate"),
+	AIRPLANE_MODE("Airplane"),
+	FLASHLIGHT("Flashlight"),
+	MOBILE_DATA("Mobile data"),
+	HOTSPOT("Hotspot"),
+	DO_NOT_DISTURB("DND"),
+	POWER_SAVING("Power save"),
+	LOCATION("Location"),
+	SCREEN_RECORD("Screen rec"),
+	DARK_MODE("Dark mode"),
 	LOCK_SCREEN("Sleep"),
 	MIRROR("Mirror"),
 	CUSTOMIZE("Customize")
@@ -232,9 +241,18 @@ enum class QuickSettingsTileId(val displayLabel: String) {
 
 val DEFAULT_QUICK_SETTINGS_TILES: List<QuickSettingsTileId> = listOf(
 	QuickSettingsTileId.WIFI,
+	QuickSettingsTileId.SOUND_MODE,
 	QuickSettingsTileId.BLUETOOTH,
-	QuickSettingsTileId.FLASHLIGHT,
 	QuickSettingsTileId.AUTO_ROTATE,
+	QuickSettingsTileId.MOBILE_DATA,
+	QuickSettingsTileId.FLASHLIGHT,
+	QuickSettingsTileId.SCREEN_RECORD,
+	QuickSettingsTileId.DO_NOT_DISTURB,
+	QuickSettingsTileId.POWER_SAVING,
+	QuickSettingsTileId.LOCATION,
+	QuickSettingsTileId.AIRPLANE_MODE,
+	QuickSettingsTileId.HOTSPOT,
+	QuickSettingsTileId.DARK_MODE,
 	QuickSettingsTileId.LOCK_SCREEN,
 	QuickSettingsTileId.MIRROR,
 	QuickSettingsTileId.CUSTOMIZE

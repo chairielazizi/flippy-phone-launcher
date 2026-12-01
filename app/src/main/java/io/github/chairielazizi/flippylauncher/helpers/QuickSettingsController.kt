@@ -256,6 +256,153 @@ object QuickSettingsController {
     }
 
     // ---------------------------------------------------------------------
+    // Stock Samsung Quick Settings extras (Sound, Mobile Data, Airplane,
+    // DND, Power Save, Location, Hotspot, Dark Mode, Screen Recorder)
+    // ---------------------------------------------------------------------
+
+    /** Current Android [android.media.AudioManager] ringer mode (`NORMAL`, `VIBRATE`, or `SILENT`). */
+    fun getRingerMode(context: Context): Int {
+        val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            ?: return android.media.AudioManager.RINGER_MODE_NORMAL
+        return runCatching { audio.ringerMode }.getOrDefault(android.media.AudioManager.RINGER_MODE_NORMAL)
+    }
+
+    /** Cycles Sound -> Vibrate -> Mute -> Sound. */
+    fun cycleRingerMode(context: Context): Int {
+        val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            ?: return android.media.AudioManager.RINGER_MODE_NORMAL
+        val current = getRingerMode(context)
+        val next = when (current) {
+            android.media.AudioManager.RINGER_MODE_NORMAL -> android.media.AudioManager.RINGER_MODE_VIBRATE
+            android.media.AudioManager.RINGER_MODE_VIBRATE -> android.media.AudioManager.RINGER_MODE_SILENT
+            else -> android.media.AudioManager.RINGER_MODE_NORMAL
+        }
+        return runCatching {
+            audio.ringerMode = next
+            audio.ringerMode
+        }.getOrElse {
+            openSettingsOrFail(context, Intent(Settings.ACTION_SOUND_SETTINGS))
+            current
+        }
+    }
+
+    /** Best-effort read of system mobile data toggle (`Settings.Global.mobile_data`). */
+    fun isMobileDataEnabled(context: Context): Boolean {
+        return runCatching {
+            Settings.Global.getInt(context.contentResolver, "mobile_data", 0) == 1
+        }.getOrDefault(false)
+    }
+
+    /** Opens system mobile network / internet panel so the user can toggle Mobile Data. */
+    fun openMobileDataSettings(context: Context): ToggleOutcome {
+        val panelIntent = Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+        if (launchSettingsIntent(context, panelIntent)) return ToggleOutcome.OpenedSystemSettings
+        return openSettingsOrFail(context, Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
+    }
+
+    /** Returns true when Airplane Mode is enabled. */
+    fun isAirplaneModeEnabled(context: Context): Boolean {
+        return runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+        }.getOrDefault(false)
+    }
+
+    /** Opens system Airplane Mode settings. */
+    fun openAirplaneModeSettings(context: Context): ToggleOutcome =
+        openSettingsOrFail(context, Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
+
+    /** Returns true when Do Not Disturb is active. */
+    fun isDoNotDisturbEnabled(context: Context): Boolean {
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            ?: return false
+        return runCatching {
+            nm.currentInterruptionFilter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        }.getOrDefault(false)
+    }
+
+    /** Toggles Do Not Disturb when policy access is granted, else opens DND access settings. */
+    fun toggleDoNotDisturb(context: Context): ToggleOutcome {
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            ?: return ToggleOutcome.Failed
+        if (!nm.isNotificationPolicyAccessGranted) {
+            return openSettingsOrFail(context, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+        }
+        val nextFilter = if (isDoNotDisturbEnabled(context)) {
+            android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        } else {
+            android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        }
+        val applied = runCatching {
+            nm.setInterruptionFilter(nextFilter)
+            true
+        }.getOrDefault(false)
+        return if (applied) ToggleOutcome.Changed else ToggleOutcome.Failed
+    }
+
+    /** Returns true when system Power Saving / Battery Saver mode is active. */
+    fun isPowerSaveModeEnabled(context: Context): Boolean {
+        val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            ?: return false
+        return runCatching { pm.isPowerSaveMode }.getOrDefault(false)
+    }
+
+    /** Opens system Battery Saver / Power Saving settings. */
+    fun openPowerSavingSettings(context: Context): ToggleOutcome =
+        openSettingsOrFail(context, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+
+    /** Returns true when system Location services are enabled. */
+    fun isLocationEnabled(context: Context): Boolean {
+        val lm = context.applicationContext.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+            ?: return false
+        return runCatching { lm.isLocationEnabled }.getOrDefault(false)
+    }
+
+    /** Opens system Location settings. */
+    fun openLocationSettings(context: Context): ToggleOutcome =
+        openSettingsOrFail(context, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+
+    /** Opens system Mobile Hotspot & Tethering settings. */
+    fun openHotspotSettings(context: Context): ToggleOutcome {
+        val samsungTether = Intent().setClassName(
+            "com.android.settings",
+            "com.android.settings.TetherSettings"
+        )
+        if (launchSettingsIntent(context, samsungTether)) return ToggleOutcome.OpenedSystemSettings
+        return openSettingsOrFail(context, Intent(Settings.ACTION_WIRELESS_SETTINGS))
+    }
+
+    /** Returns true when system Dark Mode is active. */
+    fun isDarkModeEnabled(context: Context): Boolean {
+        val nightMask = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        return nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /** Opens system Display settings (for Dark Mode toggle). */
+    fun openDisplaySettings(context: Context): ToggleOutcome =
+        openSettingsOrFail(context, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+
+    /** Launches Samsung's built-in Screen Recorder if available, else opens screen-capture / display settings. */
+    fun launchScreenRecorder(context: Context): ToggleOutcome {
+        val candidates = listOf(
+            Intent("com.samsung.android.app.screenrecorder.START_RECORDING"),
+            Intent().setClassName(
+                "com.samsung.android.app.smartcapture",
+                "com.samsung.android.app.screenrecorder.ScreenRecorderActivity"
+            ),
+            Intent().setClassName(
+                "com.samsung.android.app.smartcapture",
+                "com.samsung.android.app.smartcapture.screenrecorder.ScreenRecorderActivity"
+            )
+        )
+        for (candidate in candidates) {
+            if (launchSettingsIntent(context, candidate)) {
+                return ToggleOutcome.OpenedSystemSettings
+            }
+        }
+        return openSettingsOrFail(context, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+    }
+
+    // ---------------------------------------------------------------------
     // Settings launch (overlay runs on a non-Activity context, mirrors
     // CoverAppLauncher's suppress-then-launch pattern so the overlay hides cleanly
     // while the system settings screen is on top and resumes once it is dismissed).
