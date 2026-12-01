@@ -423,6 +423,7 @@ fun CoverAppGridOverlay(
                         onDismissRecentApp = onDismissRecentApp,
                         onClearAllRecentApps = onClearAllRecentApps,
                         onDismissRecents = onDismissRecents,
+                        allApps = apps,
                         quickSettingsTiles = quickSettingsTiles,
                         onQuickSettingsTilesChanged = onQuickSettingsTilesChanged,
                         onRequestMirror = onRequestMirror,
@@ -488,6 +489,7 @@ private fun InteractiveSection(
     onDismissRecentApp: (String) -> Unit,
     onClearAllRecentApps: () -> Unit,
     onDismissRecents: () -> Unit,
+    allApps: List<AppModel>,
     quickSettingsTiles: List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>,
     onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)?,
     onRequestMirror: () -> Unit,
@@ -1044,6 +1046,16 @@ private fun InteractiveSection(
                             focusManager.clearFocus(force = true)
                             keyboardController?.hide()
                             onCoverKeyboardVisibilityChanged(false)
+                        },
+                        searchResults = remember(allApps, searchQuery) {
+                            if (searchQuery.isBlank()) emptyList()
+                            else filterAppsForSearchQuery(allApps, searchQuery)
+                        },
+                        onAppSelected = { app ->
+                            dismissSearchInput()
+                            isWidgetTileVisible = false
+                            onSearchQueryChanged("")
+                            onAppSelected(app)
                         },
                         modifier = Modifier.fillMaxSize(),
                         hazeState = hazeState

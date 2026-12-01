@@ -184,29 +184,40 @@ object QuickSettingsController {
         )
     }
 
-    /** Current screen brightness as a 0f..1f fraction. */
+    private const val SAMSUNG_SUB_SCREEN_BRIGHTNESS = "sub_screen_brightness"
+    private const val SAMSUNG_SUB_SCREEN_BRIGHTNESS_MODE = "sub_screen_brightness_mode"
+
+    /** Current screen brightness as a 0f..1f fraction (prefers Samsung cover sub-screen key when present). */
     fun getBrightnessPercent(context: Context): Float {
-        // Raw Android brightness level (0..255); falls back to 50% if unreadable.
-        val raw = runCatching {
-            Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+        val resolver = context.contentResolver
+        val subScreenRaw = runCatching {
+            Settings.System.getInt(resolver, SAMSUNG_SUB_SCREEN_BRIGHTNESS)
+        }.getOrNull()
+        val raw = subScreenRaw ?: runCatching {
+            Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS)
         }.getOrDefault(MAX_BRIGHTNESS / 2)
         return (raw.toFloat() / MAX_BRIGHTNESS).coerceIn(0f, 1f)
     }
 
     /** Returns true when system adaptive/auto brightness mode is currently enabled. */
     fun isAutoBrightnessEnabled(context: Context): Boolean {
-        return runCatching {
+        val resolver = context.contentResolver
+        val subScreenMode = runCatching {
+            Settings.System.getInt(resolver, SAMSUNG_SUB_SCREEN_BRIGHTNESS_MODE)
+        }.getOrNull()
+        val mode = subScreenMode ?: runCatching {
             Settings.System.getInt(
-                context.contentResolver,
+                resolver,
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-            ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-        }.getOrDefault(false)
+            )
+        }.getOrDefault(Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+        return mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
     }
 
     /**
-     * Toggles system adaptive/auto brightness mode. Requires [canWriteSystemSettings];
-     * opens the write-settings permission screen when missing.
+     * Toggles system adaptive/auto brightness mode (updating both Samsung cover sub-screen
+     * and standard Android brightness mode keys). Requires [canWriteSystemSettings].
      */
     fun toggleAutoBrightness(context: Context): ToggleOutcome {
         if (!canWriteSystemSettings(context)) {
@@ -217,18 +228,19 @@ object QuickSettingsController {
         } else {
             Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
         }
-        val applied = runCatching {
-            Settings.System.putInt(
-                context.contentResolver,
-                Settings.System.SCREEN_BRIGHTNESS_MODE,
-                nextMode
-            )
+        val resolver = context.contentResolver
+        val subApplied = runCatching {
+            Settings.System.putInt(resolver, SAMSUNG_SUB_SCREEN_BRIGHTNESS_MODE, nextMode)
+            true
+        }.getOrDefault(false)
+        val mainApplied = runCatching {
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, nextMode)
             true
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Auto-brightness toggle failed: ${error.message}")
             false
         }
-        return if (applied) ToggleOutcome.Changed else ToggleOutcome.Failed
+        return if (subApplied || mainApplied) ToggleOutcome.Changed else ToggleOutcome.Failed
     }
 
     /** Requires [canWriteSystemSettings] to be true; returns false otherwise (no-op). */
@@ -238,21 +250,31 @@ object QuickSettingsController {
         // Clamped integer brightness value on Android's 0..255 scale.
         val value = (percent.coerceIn(0f, 1f) * MAX_BRIGHTNESS).roundToInt()
             .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+        val resolver = context.contentResolver
 
-        return runCatching {
-            // Switch to manual brightness mode first so adaptive brightness does not override
-            // the 0..255 SCREEN_BRIGHTNESS value written immediately below.
+        val subApplied = runCatching {
             Settings.System.putInt(
-                context.contentResolver,
+                resolver,
+                SAMSUNG_SUB_SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            )
+            Settings.System.putInt(resolver, SAMSUNG_SUB_SCREEN_BRIGHTNESS, value)
+            true
+        }.getOrDefault(false)
+
+        val mainApplied = runCatching {
+            Settings.System.putInt(
+                resolver,
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
             )
-            Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, value)
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, value)
             true
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Brightness write failed: ${error.message}")
             false
         }
+        return subApplied || mainApplied
     }
 
     // ---------------------------------------------------------------------

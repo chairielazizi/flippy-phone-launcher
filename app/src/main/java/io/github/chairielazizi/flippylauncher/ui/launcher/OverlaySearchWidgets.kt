@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,11 +18,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import io.github.chairielazizi.flippylauncher.models.AppModel
 import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -100,7 +109,9 @@ internal fun WidgetGridPageTile(
     isCoverKeyboardVisible: Boolean,
     onDonePressed: () -> Unit,
     hazeState: HazeState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchResults: List<AppModel> = emptyList(),
+    onAppSelected: (AppModel) -> Unit = {}
 ) {
     // Pad bottom edge for nav/gesture bars while skipping IME insets (keyboard is embedded inside the tile).
     val insetsModifier = Modifier
@@ -154,6 +165,8 @@ internal fun WidgetGridPageTile(
                 onOpenImePicker = onOpenImePicker,
                 isCoverKeyboardVisible = isCoverKeyboardVisible,
                 onDonePressed = onDonePressed,
+                searchResults = searchResults,
+                onAppSelected = onAppSelected,
                 modifier = Modifier.fillMaxWidth(),
                 hazeState = hazeState
             )
@@ -186,7 +199,9 @@ private fun SearchWidgetTile(
     isCoverKeyboardVisible: Boolean,
     onDonePressed: () -> Unit,
     hazeState: HazeState, // Pass HazeState from the parent screen
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchResults: List<AppModel> = emptyList(),
+    onAppSelected: (AppModel) -> Unit = {}
 ) {
     val tileShape = RoundedCornerShape(CoverOneUITokens.radiusHero)
 
@@ -215,6 +230,16 @@ private fun SearchWidgetTile(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            if (searchQuery.isNotBlank()) {
+                CoverSearchResultsList(
+                    query = searchQuery,
+                    results = searchResults,
+                    maxHeightDp = if (isCoverKeyboardVisible) 136 else 280,
+                    onAppSelected = onAppSelected,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             if (isCoverKeyboardVisible) {
                 Box(
                     modifier = Modifier
@@ -238,6 +263,81 @@ private fun SearchWidgetTile(
                     .fillMaxWidth()
                     .padding(top = 2.dp)
             )
+        }
+    }
+}
+
+/**
+ * Scrollable list of matching apps with launcher logos rendered directly inside the search page
+ * so users can launch results in one tap without dismissing search.
+ */
+@Composable
+private fun CoverSearchResultsList(
+    query: String,
+    results: List<AppModel>,
+    maxHeightDp: Int,
+    onAppSelected: (AppModel) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (results.isEmpty()) {
+        Text(
+            text = "No apps match \"${query.trim()}\"",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White.copy(alpha = 0.72f),
+            modifier = modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = modifier.heightIn(max = maxHeightDp.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        items(results, key = { it.packageName }) { app ->
+            val iconBitmap = rememberPackageIconBitmap(app.packageName)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x26FFFFFF))
+                    .clickable { onAppSelected(app) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (iconBitmap != null) {
+                    Image(
+                        bitmap = iconBitmap,
+                        contentDescription = app.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x40FFFFFF)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = app.name.take(1).uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White
+                        )
+                    }
+                }
+                Text(
+                    text = app.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
