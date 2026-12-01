@@ -126,6 +126,16 @@ internal fun DockScreen(
             )
         }
     }
+    BottomTriggerSelectorRow(
+        label = "Bottom-left swipe up",
+        selected = settings.bottomLeftTriggerAction,
+        onSelected = { action -> onAction(null) { store.setBottomLeftTriggerAction(action) } }
+    )
+    BottomTriggerSelectorRow(
+        label = "Bottom-right swipe up",
+        selected = settings.bottomRightTriggerAction,
+        onSelected = { action -> onAction(null) { store.setBottomRightTriggerAction(action) } }
+    )
     // Local Compose context used for fallback PackageManager icon lookups.
     val dockContext = androidx.compose.ui.platform.LocalContext.current
     DockCustomizationCard(
@@ -176,4 +186,28 @@ internal fun DockScreen(
             }
         }
     )
+}
+
+@Composable
+private fun BottomTriggerSelectorRow(
+    label: String,
+    selected: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
+    onSelected: (io.github.chairielazizi.flippylauncher.datastore.BottomBarAction) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label)
+        androidx.compose.material3.OutlinedButton(
+            onClick = {
+                val options = io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.entries
+                val nextIndex = (options.indexOf(selected) + 1) % options.size
+                onSelected(options[nextIndex])
+            }
+        ) {
+            Text(selected.displayLabel)
+        }
+    }
 }

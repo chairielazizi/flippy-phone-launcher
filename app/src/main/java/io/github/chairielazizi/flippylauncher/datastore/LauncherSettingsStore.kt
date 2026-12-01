@@ -213,10 +213,21 @@ private object LauncherPreferencesKeys {
 	val circularPillSizeDp = floatPreferencesKey("circular_pill_size_dp")
 	// Comma-separated ordered QuickSettingsTileId names enabled in cover Quick Settings.
 	val quickSettingsTiles = stringPreferencesKey("quick_settings_tiles")
+	// Bottom-edge trigger zone actions (left zone & right/center zone).
+	val bottomLeftTriggerAction = stringPreferencesKey("bottom_left_trigger_action")
+	val bottomRightTriggerAction = stringPreferencesKey("bottom_right_trigger_action")
 	// Individual DataStore keys (`dock_slot_0`..`dock_slot_3`) storing pinned dock package names.
 	val dockSlots: List<Preferences.Key<String>> = List(COVER_DOCK_SLOT_COUNT) { slot ->
 		stringPreferencesKey("dock_slot_$slot")
 	}
+}
+
+/** Configurable swipe-up action assigned to a bottom-edge cover trigger zone. */
+enum class BottomBarAction(val displayLabel: String) {
+	RECENTS("Recent apps"),
+	SAMSUNG_WALLET("Samsung Wallet"),
+	HOME("Home"),
+	NONE("Off")
 }
 
 /** Toggleable & reorderable tiles available in the cover One UI Quick Settings panel. */
@@ -335,7 +346,10 @@ data class LauncherSettings(
 	// Diameter in dp for the movable circular floating pill.
 	val circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP,
 	// Ordered enabled Quick Settings tiles shown on the cover Quick Settings shade.
-	val quickSettingsTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES
+	val quickSettingsTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES,
+	// Configurable bottom-edge swipe-up trigger zones (left side & right/center side).
+	val bottomLeftTriggerAction: BottomBarAction = BottomBarAction.RECENTS,
+	val bottomRightTriggerAction: BottomBarAction = BottomBarAction.SAMSUNG_WALLET
 ) {
 	/** Resolves the effective [CoverAppKeyboardStrategy] for [packageName], falling back to [defaultCoverAppKeyboardStrategy]. */
 	fun resolveCoverAppKeyboardStrategy(packageName: String): CoverAppKeyboardStrategy =
@@ -592,7 +606,13 @@ class LauncherSettingsStore(
 						}
 						?.distinct()
 						?.takeIf { it.isNotEmpty() }
-						?: DEFAULT_QUICK_SETTINGS_TILES
+						?: DEFAULT_QUICK_SETTINGS_TILES,
+					bottomLeftTriggerAction = preferences[LauncherPreferencesKeys.bottomLeftTriggerAction]
+						?.let { value -> BottomBarAction.entries.firstOrNull { it.name == value } }
+						?: BottomBarAction.RECENTS,
+					bottomRightTriggerAction = preferences[LauncherPreferencesKeys.bottomRightTriggerAction]
+						?.let { value -> BottomBarAction.entries.firstOrNull { it.name == value } }
+						?: BottomBarAction.SAMSUNG_WALLET
 				)
 		}.getOrElse { error ->
 			Log.w(SETTINGS_STORE_LOG_TAG, "Failed to map settings. Falling back to defaults.", error)
@@ -716,6 +736,24 @@ class LauncherSettingsStore(
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences[LauncherPreferencesKeys.quickSettingsTiles] =
 					normalized.joinToString(",") { it.name }
+			}
+		}
+	}
+
+	/** Persists the swipe-up action for the bottom-left cover trigger zone. */
+	suspend fun setBottomLeftTriggerAction(action: BottomBarAction) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.bottomLeftTriggerAction] = action.name
+			}
+		}
+	}
+
+	/** Persists the swipe-up action for the bottom-right cover trigger zone. */
+	suspend fun setBottomRightTriggerAction(action: BottomBarAction) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.bottomRightTriggerAction] = action.name
 			}
 		}
 	}

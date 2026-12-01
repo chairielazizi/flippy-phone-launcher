@@ -104,6 +104,26 @@ object CoverAppLauncher {
     }
 
     /**
+     * Launches Samsung Wallet (or Samsung Pass fallback) onto the cover display.
+     */
+    fun launchSamsungWalletOnCover(context: Context): Boolean {
+        val coverDisplayId = io.github.chairielazizi.flippylauncher.helpers.CoverDisplayHelper(context)
+            .getCoverDisplayId()
+            ?: resolveLaunchDisplayId(context = context, displayId = null)
+        val candidates = listOf(
+            "com.samsung.android.spay",
+            "com.samsung.android.samsungpass"
+        )
+        return candidates.any { pkg ->
+            launchPackageOnDisplay(
+                context = context,
+                packageName = pkg,
+                displayId = coverDisplayId
+            )
+        }
+    }
+
+    /**
      * Launches the main launcher activity for [packageName] onto [displayId] (or the resolved
      * cover display when null) using [defaultActivityLaunchExecutor].
      */

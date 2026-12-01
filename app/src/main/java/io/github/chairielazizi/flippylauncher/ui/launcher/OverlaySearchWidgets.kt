@@ -167,7 +167,7 @@ internal fun WidgetGridPageTile(
                 onDonePressed = onDonePressed,
                 searchResults = searchResults,
                 onAppSelected = onAppSelected,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxSize(),
                 hazeState = hazeState
             )
         }
@@ -211,39 +211,58 @@ private fun SearchWidgetTile(
         color = Color.Transparent, // Let oneUiPanel's hazeEffect handle the background wash
         shape = tileShape
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Scrollable so the keyboard keys are never clipped when the tile is short.
-                .verticalScroll(rememberScrollState())
-                .coverScreenPadding(horizontal = 6.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            CoverSearchInputRow(
-                query = searchQuery,
-                onSearchFieldTapped = onSearchFieldTapped,
-                onVoiceInputTap = onVoiceInputTap,
-                isVoiceListening = isVoiceListening,
-                voiceHintMessage = voiceHintMessage,
-                focusRequester = focusRequester,
-                onDismissTileTap = onDismissTileTap,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (searchQuery.isNotBlank()) {
-                CoverSearchResultsList(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .coverScreenPadding(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CoverSearchInputRow(
                     query = searchQuery,
-                    results = searchResults,
-                    maxHeightDp = if (isCoverKeyboardVisible) 136 else 280,
-                    onAppSelected = onAppSelected,
+                    onSearchFieldTapped = onSearchFieldTapped,
+                    onVoiceInputTap = onVoiceInputTap,
+                    isVoiceListening = isVoiceListening,
+                    voiceHintMessage = voiceHintMessage,
+                    focusRequester = focusRequester,
+                    onDismissTileTap = onDismissTileTap,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (searchQuery.isNotBlank()) {
+                    CoverSearchResultsList(
+                        query = searchQuery,
+                        results = searchResults,
+                        onAppSelected = onAppSelected,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                } else {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth())
+                }
+
+                if (!isCoverKeyboardVisible) {
+                    Text(
+                        text = "Swipe up to return to lock screen",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp)
+                    )
+                }
             }
 
+            // Overlay the keyboard cleanly at the bottom so search results never push or distort keys.
             if (isCoverKeyboardVisible) {
                 Box(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                        .background(Color(0xF212151C))
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
                         .testTag(CoverSearchUiTestTags.SEARCH_T9_KEYPAD_ROOT)
                 ) {
                     SearchFlorisKeyboardHost(
@@ -254,28 +273,18 @@ private fun SearchWidgetTile(
                     )
                 }
             }
-
-            Text(
-                text = "Swipe up to return to lock screen",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp)
-            )
         }
     }
 }
 
 /**
  * Scrollable list of matching apps with launcher logos rendered directly inside the search page
- * so users can launch results in one tap without dismissing search.
+ * so users can launch results in one tap after dismissing the keyboard.
  */
 @Composable
 private fun CoverSearchResultsList(
     query: String,
     results: List<AppModel>,
-    maxHeightDp: Int,
     onAppSelected: (AppModel) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -290,7 +299,7 @@ private fun CoverSearchResultsList(
     }
 
     LazyColumn(
-        modifier = modifier.heightIn(max = maxHeightDp.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(results, key = { it.packageName }) { app ->

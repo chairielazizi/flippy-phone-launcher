@@ -204,7 +204,11 @@ fun CoverAppGridOverlay(
         io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_TILES,
     onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)? = null,
     onRequestMirror: () -> Unit = {},
-    homeNavigationSignal: Long = 0L
+    homeNavigationSignal: Long = 0L,
+    bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
+        io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.RECENTS,
+    bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
+        io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.SAMSUNG_WALLET
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -428,6 +432,8 @@ fun CoverAppGridOverlay(
                         onQuickSettingsTilesChanged = onQuickSettingsTilesChanged,
                         onRequestMirror = onRequestMirror,
                         homeNavigationSignal = homeNavigationSignal,
+                        bottomLeftTriggerAction = bottomLeftTriggerAction,
+                        bottomRightTriggerAction = bottomRightTriggerAction,
                         isAppGridPage = isAppGridPage,
                         customAppCategories = customAppCategories,
                         selectedCategoryId = selectedCategory?.id,
@@ -494,6 +500,8 @@ private fun InteractiveSection(
     onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)?,
     onRequestMirror: () -> Unit,
     homeNavigationSignal: Long,
+    bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
+    bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
     isAppGridPage: Boolean,
     customAppCategories: List<io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory>,
     selectedCategoryId: String?,
@@ -1161,6 +1169,23 @@ private fun InteractiveSection(
                     )
                 }
                 if (!isDeviceLocked) {
+                    fun runBottomTrigger(action: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction) {
+                        when (action) {
+                            io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.HOME -> {
+                                if (isRecentsVisible) onDismissRecents()
+                                else uiScope.launch { pagerState.animateScrollToPage(LOCK_PAGER_PAGE_INDEX) }
+                            }
+                            io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.RECENTS -> {
+                                if (!isRecentsVisible) onRequestRecents()
+                            }
+                            io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.SAMSUNG_WALLET -> {
+                                dismissSearchInput()
+                                io.github.chairielazizi.flippylauncher.ui.controllers.CoverAppLauncher
+                                    .launchSamsungWalletOnCover(context)
+                            }
+                            io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.NONE -> Unit
+                        }
+                    }
                     CoverBottomGestureBar(
                         onHomeGesture = {
                             if (isRecentsVisible) {
@@ -1176,6 +1201,10 @@ private fun InteractiveSection(
                                 onRequestRecents()
                             }
                         },
+                        onLeftSwipeUp = { runBottomTrigger(bottomLeftTriggerAction) },
+                        onRightSwipeUp = { runBottomTrigger(bottomRightTriggerAction) },
+                        showLeftIndicator = bottomLeftTriggerAction != io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.NONE,
+                        showRightIndicator = bottomRightTriggerAction != io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.NONE,
                         onBackGesture = {
                             if (isRecentsVisible) {
                                 onDismissRecents()

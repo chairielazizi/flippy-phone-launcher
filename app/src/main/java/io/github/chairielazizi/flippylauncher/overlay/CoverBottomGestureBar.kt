@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -61,7 +62,11 @@ fun CoverBottomGestureBar(
     onHomeGesture: () -> Unit,
     onRecentsGesture: () -> Unit,
     onBackGesture: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLeftSwipeUp: (() -> Unit)? = null,
+    onRightSwipeUp: (() -> Unit)? = null,
+    showLeftIndicator: Boolean = true,
+    showRightIndicator: Boolean = false
 ) {
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -74,6 +79,8 @@ fun CoverBottomGestureBar(
     val latestOnHome by rememberUpdatedState(onHomeGesture)
     val latestOnRecents by rememberUpdatedState(onRecentsGesture)
     val latestOnBack by rememberUpdatedState(onBackGesture)
+    val latestOnLeftSwipeUp by rememberUpdatedState(onLeftSwipeUp)
+    val latestOnRightSwipeUp by rememberUpdatedState(onRightSwipeUp)
 
     Box(
         modifier = modifier
@@ -83,7 +90,8 @@ fun CoverBottomGestureBar(
             .pointerInput(swipeUpThresholdPx, horizontalThresholdPx) {
                 val touchSlopPx = viewConfiguration.touchSlop
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val downStartX = down.position.x
                     var totalDx = 0f
                     var totalDy = 0f
                     var gestureHandled = false
@@ -149,7 +157,12 @@ fun CoverBottomGestureBar(
                                 if (!gestureHandled && (lockedVerticalUp || (-totalDy >= swipeUpThresholdPx && abs(totalDy) >= abs(totalDx)))) {
                                     gestureHandled = true
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    latestOnHome()
+                                    val isRightZone = size.width > 0 && downStartX >= size.width * 0.5f
+                                    if (isRightZone) {
+                                        (latestOnRightSwipeUp ?: latestOnHome).invoke()
+                                    } else {
+                                        (latestOnLeftSwipeUp ?: latestOnHome).invoke()
+                                    }
                                 }
                                 break
                             }
@@ -158,22 +171,45 @@ fun CoverBottomGestureBar(
                         holdRecentsJob?.cancel()
                     }
                 }
-            },
-        contentAlignment = Alignment.Center
+            }
     ) {
-        Box(
-            modifier = Modifier
-                .width(72.dp)
-                .height(4.dp)
-                .background(
-                    color = Color.White.copy(alpha = 0.68f),
-                    shape = RoundedCornerShape(50)
-                )
-                .border(
-                    width = 0.75.dp,
-                    color = Color.Black.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(50)
-                )
-        )
+        if (showLeftIndicator) {
+            // Left-aligned pill sitting cleanly in the open left space beside the Z Flip camera cutout.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 24.dp)
+                    .width(58.dp)
+                    .height(4.dp)
+                    .background(
+                        color = Color.White.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(50)
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = Color.Black.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(50)
+                    )
+            )
+        }
+        if (showRightIndicator) {
+            // Subtle right/center trigger bar (e.g. Samsung Wallet swipe-up zone).
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 28.dp)
+                    .width(42.dp)
+                    .height(4.dp)
+                    .background(
+                        color = Color(0xB39AC2FF),
+                        shape = RoundedCornerShape(50)
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = Color.Black.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(50)
+                    )
+            )
+        }
     }
 }

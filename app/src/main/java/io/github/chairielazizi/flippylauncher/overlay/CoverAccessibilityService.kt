@@ -660,6 +660,8 @@ class CoverAccessibilityService : AccessibilityService() {
                         startActivity(mirrorIntent)
                     },
                     homeNavigationSignal = homeNavigationSignal,
+                    bottomLeftTriggerAction = launcherSettings.bottomLeftTriggerAction,
+                    bottomRightTriggerAction = launcherSettings.bottomRightTriggerAction,
                     onKeyboardStrategyChanged = { nextStrategy ->
                         overlayScope.launch {
                             runCatching {
@@ -846,7 +848,13 @@ class CoverAccessibilityService : AccessibilityService() {
                     if (!shouldThrottleGlobalAction()) {
                         performGlobalAction(GLOBAL_ACTION_BACK)
                     }
-                }
+                },
+                onRightSwipeUp = {
+                    io.github.chairielazizi.flippylauncher.ui.controllers.CoverAppLauncher
+                        .launchSamsungWalletOnCover(this)
+                },
+                showLeftIndicator = true,
+                showRightIndicator = true
             )
         }
         if (attached) {
