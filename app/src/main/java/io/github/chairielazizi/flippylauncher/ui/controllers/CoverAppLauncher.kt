@@ -3,6 +3,7 @@ package io.github.chairielazizi.flippylauncher.ui.controllers
 import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -266,8 +267,11 @@ object CoverAppLauncher {
             return false
         }
 
-        if (!launchActivityInfo.enabled) {
-            logWarning("Launch blocked because activity is disabled for package $packageName")
+        if (!isActivityEffectivelyEnabled(context.packageManager, launchActivityInfo, launchIntent)) {
+            logWarning(
+                "Launch blocked because activity is disabled for package $packageName " +
+                    "(component=${launchActivityInfo.packageName}/${launchActivityInfo.name})"
+            )
             return false
         }
         if (!launchActivityInfo.exported) {
@@ -352,6 +356,42 @@ object CoverAppLauncher {
         }.onFailure { error ->
             logWarning("ResolveActivityInfo failed for $packageName: ${error.message}")
         }.getOrNull()
+    }
+
+    /**
+     * Checks whether [activityInfo] is effectively enabled at runtime.
+     *
+     * [android.content.pm.ComponentInfo.enabled] only reflects the static `android:enabled`
+     * manifest attribute and stays `false` for components (such as dynamic-icon `<activity-alias>`
+     * entries used by Morphe/ReVanced and icon-switcher apps) that declare `android:enabled="false"`
+     * in the manifest and are enabled at runtime via [PackageManager.setComponentEnabledSetting].
+     */
+    private fun isActivityEffectivelyEnabled(
+        packageManager: PackageManager,
+        activityInfo: android.content.pm.ActivityInfo,
+        launchIntent: Intent
+    ): Boolean {
+        val componentName = if (!activityInfo.packageName.isNullOrBlank() && !activityInfo.name.isNullOrBlank()) {
+            ComponentName(activityInfo.packageName, activityInfo.name)
+        } else {
+            runCatching { launchIntent.component }.getOrNull()
+        }
+
+        if (componentName != null) {
+            val runtimeState = runCatching {
+                packageManager.getComponentEnabledSetting(componentName)
+            }.getOrNull()
+
+            when (runtimeState) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> return true
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> return false
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> return activityInfo.enabled
+            }
+        }
+
+        return activityInfo.enabled
     }
 
     /** Returns true if [KeyguardManager] reports the device or keyguard is currently locked. */

@@ -311,6 +311,95 @@ class CoverAppLauncherTest {
         assertEquals(EXPLICIT_DISPLAY_ID, launchExecutor.lastLaunchDisplayId)
     }
 
+    @Test
+    fun `launchPackageOnDisplay allows runtime-enabled activity alias with manifest enabled false`() {
+        val launchIntent = mockk<Intent>()
+        val launchExecutor = RecordingLaunchExecutor()
+        val aliasName = "$PACKAGE_NAME.morphe_original_1"
+
+        stubLaunchableActivity(
+            launchIntent = launchIntent,
+            activityInfo = createActivityInfo(
+                enabled = false,
+                exported = true,
+                packageName = PACKAGE_NAME,
+                name = aliasName
+            )
+        )
+        every { packageManager.getComponentEnabledSetting(any()) } returns
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        every { launchIntent.addFlags(any()) } returns launchIntent
+
+        val launched = CoverAppLauncher.launchPackageOnDisplay(
+            context = context,
+            packageName = PACKAGE_NAME,
+            displayId = EXPLICIT_DISPLAY_ID,
+            activityLaunchExecutor = launchExecutor
+        )
+
+        assertTrue(launched)
+        assertEquals(EXPLICIT_DISPLAY_ID, launchExecutor.lastLaunchDisplayId)
+        verify(exactly = 1) { packageManager.getComponentEnabledSetting(any()) }
+    }
+
+    @Test
+    fun `launchPackageOnDisplay blocks activity disabled at runtime even if manifest enabled is true`() {
+        val launchIntent = mockk<Intent>()
+        val aliasName = "$PACKAGE_NAME.MainActivity"
+
+        stubLaunchableActivity(
+            launchIntent = launchIntent,
+            activityInfo = createActivityInfo(
+                enabled = true,
+                exported = true,
+                packageName = PACKAGE_NAME,
+                name = aliasName
+            )
+        )
+        every { packageManager.getComponentEnabledSetting(any()) } returns
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        every { launchIntent.addFlags(any()) } returns launchIntent
+
+        val launched = CoverAppLauncher.launchPackageOnDisplay(
+            context = context,
+            packageName = PACKAGE_NAME,
+            displayId = EXPLICIT_DISPLAY_ID,
+            activityLaunchExecutor = RecordingLaunchExecutor()
+        )
+
+        assertFalse(launched)
+        verify(exactly = 1) { packageManager.getComponentEnabledSetting(any()) }
+    }
+
+    @Test
+    fun `launchPackageOnDisplay falls back to manifest enabled flag when runtime state is DEFAULT`() {
+        val launchIntent = mockk<Intent>()
+        val aliasName = "$PACKAGE_NAME.morphe_disabled_alias"
+
+        stubLaunchableActivity(
+            launchIntent = launchIntent,
+            activityInfo = createActivityInfo(
+                enabled = false,
+                exported = true,
+                packageName = PACKAGE_NAME,
+                name = aliasName
+            )
+        )
+        every { packageManager.getComponentEnabledSetting(any()) } returns
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        every { launchIntent.addFlags(any()) } returns launchIntent
+
+        val launched = CoverAppLauncher.launchPackageOnDisplay(
+            context = context,
+            packageName = PACKAGE_NAME,
+            displayId = EXPLICIT_DISPLAY_ID,
+            activityLaunchExecutor = RecordingLaunchExecutor()
+        )
+
+        assertFalse(launched)
+        verify(exactly = 1) { packageManager.getComponentEnabledSetting(any()) }
+    }
+
     private fun stubLaunchableActivity(
         launchIntent: Intent,
         activityInfo: ActivityInfo = createActivityInfo(enabled = true, exported = true)
@@ -321,10 +410,17 @@ class CoverAppLauncherTest {
         } returns activityInfo
     }
 
-    private fun createActivityInfo(enabled: Boolean, exported: Boolean): ActivityInfo {
+    private fun createActivityInfo(
+        enabled: Boolean,
+        exported: Boolean,
+        packageName: String? = null,
+        name: String? = null
+    ): ActivityInfo {
         return ActivityInfo().apply {
             this.enabled = enabled
             this.exported = exported
+            this.packageName = packageName
+            this.name = name
         }
     }
 
