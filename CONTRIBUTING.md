@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with this project.
+Thanks for helping with this project. See [AGENTS.md](AGENTS.md) for the architecture overview, quality checks, and agent/contributor workflow.
 
 ## Before you start
 - Check if the work already has an issue.

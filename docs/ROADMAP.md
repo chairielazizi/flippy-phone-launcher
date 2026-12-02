@@ -6,13 +6,14 @@
 - [x] Rebrand app name to **Flippy Phone Launcher** and package ID to `io.github.chairielazizi.flippylauncher`
 - [x] Keep `minSdk 34` (Android 14+ baseline)
 - [x] Update `README.md`, `LICENSE` attribution, and deep-link scheme (`flippylauncher://`)
-- [ ] Verify debug APK installs and runs on Galaxy Z Flip 5
+- [x] Verify debug APK installs and runs on Galaxy Z Flip 5
 
 ## Phase 1 — v1 Core Polish (Z Flip 5 Verified)
-- [ ] Verify cover desktop pager on Z Flip 5: Notifications, Lockscreen + Dock, `AppWidgetHost` Widgets, 4×3 App Grid
-- [ ] Verify Quick Settings, Media Panel, App Search, and `:keyboard-floris` (QWERTY / T9 / Glide / Voice)
-- [ ] Verify `UnlockBridgeActivity` biometric unlock flow & `OverlayReclaimPolicy` call-first protection
+- [x] Verify cover desktop pager on Z Flip 5: Notifications, Lockscreen + Dock, `AppWidgetHost` Widgets, 4×3 App Grid
+- [x] Verify Quick Settings, Media Panel, App Search, and `:keyboard-floris` (QWERTY / T9 / Glide / Voice)
+- [x] Verify `UnlockBridgeActivity` biometric unlock flow & `OverlayReclaimPolicy` call-first protection
 - [x] Add Android Lint / unit test / instrumented test CI checks
+- [x] Fix runtime-enabled `<activity-alias>` app launches on Display 1 (e.g., Morphe-patched YouTube & YouTube Music)
 
 ## Phase 2 — Power Flip Cover Feature Parity
 - [x] **Screen Mirroring (`MediaProjection` + `VirtualDisplay`):**
@@ -21,20 +22,21 @@
 - [x] **Exported Public Intent API (`ExternalActionReceiver`):**
   - `TOGGLE_AUTO_ROTATE`, `SET_AUTO_ROTATE`, `SHOW_RECENTS`, `OPEN_NOTIFICATIONS`, `LAUNCH_APP`
 - [x] **Floating Dock / Edge Handle:**
-  - Compact floating control button / edge sidebar handle usable over cover apps
+  - Compact floating control pill / edge sidebar handle usable over cover apps
 - [x] **Optional Samsung Cover Widgets:**
   - `com.samsung.android.appwidget.provider` metadata widgets (App Grid, Media, Quick Settings) for users who also want stock Samsung cover carousel integration
+- [x] **Optional Shizuku Integration:**
+  - Per-display Cover DPI scaling (`wm density <dpi> -d <coverDisplayId>`) and One UI 9 cover brightness sync
 
 ## Phase 3 — Release & F-Droid / Obtainium Distribution
+- [ ] Design & generate new Flippy Phone Launcher app icon (`tools/generate_app_icon.py`)
 - [ ] Add `fastlane/metadata/android/en-US/` (title, descriptions, screenshots, changelog)
 - [ ] Configure reproducible release signing in `.github/workflows/release.yml`
 - [ ] Publish first GitHub Release (`v1.0.0`) for Obtainium
 - [ ] Audit dependencies & submit recipe for F-Droid / Droid-ify
 
 ## Phase 4 — Future Enhancements (Post-v1)
-- [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts (Lib Launcher UX)
-- [ ] Edge-tuckable "Pill / Smart" navigation overlay & slide-out app panel
+- [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts
 - [ ] "Continue app after closing" chip (`PACKAGE_USAGE_STATS`)
 - [ ] Edge lighting for incoming notifications & custom VoIP caller ID screen
-- [ ] Optional Shizuku integration for privileged quick toggles
 - [ ] Multi-brand clamshell support (Motorola RAZR, OPPO Find N Flip, Vivo X Flip)

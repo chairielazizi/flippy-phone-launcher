@@ -2,19 +2,20 @@
 .gradle
 .kotlin/
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+local.properties
+
+# Android Studio / IntelliJ local IDE state (keep shared codeStyles & inspectionProfiles)
+.idea/*
+!.idea/.gitignore
+!.idea/codeStyles/
+!.idea/inspectionProfiles/
+
 .DS_Store
 build/
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 
 __pycache__/
 *.jks
