@@ -58,11 +58,12 @@ fun OneUICardGroup(
             )
         }
 
-        // Material 3 Surface handles shape clipping, background fill, hairline border, and LocalContentColor propagation.
+        // Material 3 Surface handles shape clipping, background fill, hairline border, and subtle elevation shadow.
         Surface(
             shape = shape,
             color = containerColor,
             contentColor = contentColor,
+            shadowElevation = 5.dp,
             border = border ?: BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
             modifier = Modifier.fillMaxWidth()
         ) {

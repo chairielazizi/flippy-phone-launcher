@@ -83,10 +83,10 @@ private const val INDICATOR_SCRUB_SENSITIVITY = 1.45f
 private const val INDICATOR_SCRUB_INTERVAL_MS = 42L
 
 /** Uniform horizontal and vertical gap between tiles in the 4x3 app grid. */
-private val GRID_TILE_GAP = 6.dp
+private val GRID_TILE_GAP = 2.dp
 
 /** Inner padding around each 4x3 app grid page, clearing top pager chrome while keeping bottom compact. */
-private val GRID_CONTENT_PADDING = PaddingValues(start = 6.dp, top = 14.dp, end = 6.dp, bottom = 2.dp)
+private val GRID_CONTENT_PADDING = PaddingValues(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 0.dp)
 
 /**
  * Renders one fixed 4x3 (`GRID_COLUMNS` x `GRID_ROWS`) non-scrollable app grid page inside the

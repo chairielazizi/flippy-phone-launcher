@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -70,12 +71,25 @@ fun OneUIPillSlider(
         label = "pillSliderThumbScale"
     )
 
+    val trackColor = if (OneUITheme.colors.isDark) {
+        Color.White.copy(alpha = 0.14f)
+    } else {
+        Color.Black.copy(alpha = 0.09f)
+    }
+    val trackBorderColor = if (OneUITheme.colors.isDark) {
+        Color.White.copy(alpha = 0.14f)
+    } else {
+        Color.Black.copy(alpha = 0.08f)
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(OneUITheme.dimensions.sliderHeight)
+            .shadow(2.dp, CircleShape)
             .clip(CircleShape)
-            .background(OneUITheme.colors.cardSurfaceVariant)
+            .background(trackColor)
+            .border(1.dp, trackBorderColor, CircleShape)
             // Handle discrete taps anywhere along the slider track; re-key pointerInput if enabled/range changes.
             .pointerInput(enabled, valueRange) {
                 if (!enabled) return@pointerInput
@@ -101,15 +115,18 @@ fun OneUIPillSlider(
                 )
             }
     ) {
-        // Full measured width of the slider track available inside BoxWithConstraints.
         val totalWidth = maxWidth
-        // Filled width of the accent track proportional to normalizedFraction.
-        val activeWidth = totalWidth * normalizedFraction
+        val thumbSize = 20.dp
+        val thumbInset = 2.dp
+        val usableTravel = (totalWidth - thumbSize - thumbInset * 2).coerceAtLeast(0.dp)
+        val thumbOffset = thumbInset + usableTravel * normalizedFraction
+        // Active track fills smoothly up to the right edge of the thumb so there is never a gap.
+        val activeWidth = (thumbOffset + thumbSize + thumbInset).coerceAtMost(totalWidth)
 
         // Active Track (Accent)
         Box(
             modifier = Modifier
-                .width(activeWidth)
+                .width(if (normalizedFraction > 0.005f) activeWidth else 0.dp)
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(if (enabled) OneUITheme.colors.accent else OneUITheme.colors.textSecondary.copy(alpha = 0.4f))
@@ -131,17 +148,16 @@ fun OneUIPillSlider(
             }
         }
 
-        // Tactile Thumb Indicator (Flush pill handle)
-        // Horizontal Dp offset keeping the 24dp thumb nestled cleanly inside the track bounds from 0% to 100%.
-        val thumbOffset = ((totalWidth - 20.dp) * normalizedFraction)
+        // Tactile Thumb Indicator (neatly inset inside the pill track with crisp elevation)
         Box(
             modifier = Modifier
                 .offset { IntOffset(x = (thumbOffset.value * density).roundToInt(), y = 0) }
-                .size(24.dp)
+                .size(thumbSize)
                 .align(Alignment.CenterStart)
+                .shadow(4.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color.White)
-                .shadow(2.dp, CircleShape)
+                .border(0.75.dp, Color.Black.copy(alpha = 0.10f), CircleShape)
         )
     }
 }

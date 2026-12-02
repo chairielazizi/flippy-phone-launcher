@@ -102,6 +102,7 @@ internal fun GalaxyStudioHeroCard(
         shape = RoundedCornerShape(26.dp),
         color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -454,6 +455,7 @@ private fun GalaxyStudioMetricTile(
         shape = RoundedCornerShape(22.dp),
         color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 5.dp,
         modifier = modifier
             .oneUIPressable(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
@@ -515,6 +517,7 @@ internal fun GalaxyStudioShortcutsCard(
         shape = OneUITheme.shapes.card,
         color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 5.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column {

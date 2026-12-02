@@ -165,7 +165,7 @@ private fun CategoryIconButton(
 
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(34.dp)
             .clip(CircleShape)
             .background(bgColor)
             .border(1.dp, borderColor, CircleShape)
@@ -176,7 +176,7 @@ private fun CategoryIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tintColor,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }

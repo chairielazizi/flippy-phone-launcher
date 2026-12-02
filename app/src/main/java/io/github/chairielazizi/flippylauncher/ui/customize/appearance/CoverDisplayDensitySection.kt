@@ -106,6 +106,7 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
         shape = OneUITheme.shapes.card,
         color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -233,12 +234,19 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
                                 color = if (isSelected) {
                                     OneUITheme.colors.accent.copy(alpha = 0.16f)
                                 } else {
-                                    OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.7f)
+                                    OneUITheme.colors.cardSurfaceVariant
                                 },
                                 border = BorderStroke(
                                     width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) OneUITheme.colors.accent else OneUITheme.colors.hairlineBorder
+                                    color = if (isSelected) {
+                                        OneUITheme.colors.accent
+                                    } else if (OneUITheme.colors.isDark) {
+                                        Color.White.copy(alpha = 0.14f)
+                                    } else {
+                                        Color.Black.copy(alpha = 0.08f)
+                                    }
                                 ),
+                                shadowElevation = if (isSelected) 4.dp else 2.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(16.dp))

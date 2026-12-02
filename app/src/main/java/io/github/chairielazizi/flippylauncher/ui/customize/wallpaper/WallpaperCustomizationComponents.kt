@@ -110,15 +110,40 @@ internal fun WallpaperCustomizationCard(
     onBlurRadiusCommit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    val isDark = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.isDark
+    val secondaryButtonColors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+        containerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurfaceVariant,
+        contentColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary,
+        disabledContainerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.45f),
+        disabledContentColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary.copy(alpha = 0.5f)
+    )
+    val secondaryBorder = androidx.compose.foundation.BorderStroke(
+        width = 1.dp,
+        color = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
+    )
+    val primaryElevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
+        defaultElevation = 4.dp,
+        pressedElevation = 1.dp
+    )
+    val secondaryElevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
+        defaultElevation = 2.dp,
+        pressedElevation = 0.dp
+    )
+
+    androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(CoverOSCornerRadiusMedium)
+        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
+        shape = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.shapes.card,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
+        ),
+        shadowElevation = 6.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .coverScreenPadding(horizontal = 14.dp, vertical = 14.dp),
+                .coverScreenPadding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Wallpaper customization", style = MaterialTheme.typography.titleMedium)
@@ -149,6 +174,7 @@ internal fun WallpaperCustomizationCard(
                 enabled = !isWallpaperImportInProgress,
                 onClick = onChooseWallpaper,
                 shape = androidx.compose.foundation.shape.CircleShape,
+                elevation = primaryElevation,
                 modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
             ) {
                 Text(
@@ -167,6 +193,10 @@ internal fun WallpaperCustomizationCard(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onOpenCropDialog,
                     shape = androidx.compose.foundation.shape.CircleShape,
+                    colors = secondaryButtonColors,
+                    border = secondaryBorder,
+                    elevation = secondaryElevation,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
                     Icon(Icons.Filled.Crop, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -177,6 +207,10 @@ internal fun WallpaperCustomizationCard(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onClearWallpaper,
                     shape = androidx.compose.foundation.shape.CircleShape,
+                    colors = secondaryButtonColors,
+                    border = secondaryBorder,
+                    elevation = secondaryElevation,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
                     Text("Pure black", maxLines = 1)
@@ -199,7 +233,8 @@ internal fun WallpaperCustomizationCard(
                         Button(
                             onClick = { onScaleModeSelected(mode) },
                             shape = androidx.compose.foundation.shape.CircleShape,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            elevation = primaryElevation,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
@@ -208,7 +243,10 @@ internal fun WallpaperCustomizationCard(
                         OutlinedButton(
                             onClick = { onScaleModeSelected(mode) },
                             shape = androidx.compose.foundation.shape.CircleShape,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            colors = secondaryButtonColors,
+                            border = secondaryBorder,
+                            elevation = secondaryElevation,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
@@ -218,7 +256,10 @@ internal fun WallpaperCustomizationCard(
                 OutlinedButton(
                     onClick = onRotate,
                     shape = androidx.compose.foundation.shape.CircleShape,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    colors = secondaryButtonColors,
+                    border = secondaryBorder,
+                    elevation = secondaryElevation,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Rotate", maxLines = 1)
@@ -226,7 +267,10 @@ internal fun WallpaperCustomizationCard(
                 OutlinedButton(
                     onClick = onResetCrop,
                     shape = androidx.compose.foundation.shape.CircleShape,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    colors = secondaryButtonColors,
+                    border = secondaryBorder,
+                    elevation = secondaryElevation,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Reset", maxLines = 1)

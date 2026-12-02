@@ -78,6 +78,7 @@ internal fun AppearanceScreen(
         shape = OneUITheme.shapes.card,
         color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

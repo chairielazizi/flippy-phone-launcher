@@ -170,8 +170,9 @@ private fun GalaxyStudioCategoryCard(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
+        color = OneUITheme.colors.cardSurface,
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
+        shadowElevation = if (selected) 6.dp else 4.dp,
         modifier = modifier
             .oneUIPressable(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)

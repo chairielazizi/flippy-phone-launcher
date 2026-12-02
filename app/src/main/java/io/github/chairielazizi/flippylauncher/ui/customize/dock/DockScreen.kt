@@ -76,6 +76,7 @@ internal fun DockScreen(
             1.dp,
             io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
         ),
+        shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         androidx.compose.foundation.layout.Column(
@@ -214,6 +215,7 @@ internal fun DockScreen(
             1.dp,
             io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
         ),
+        shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         androidx.compose.foundation.layout.Column(

@@ -1171,7 +1171,6 @@ private fun InteractiveSection(
                         hazeState = hazeState,
                         onAppSelected = { app ->
                             isMediaAppPickerVisible = false
-                            dismissSearchInput()
                             onAppSelected(app)
                         },
                         onDismiss = { isMediaAppPickerVisible = false },
