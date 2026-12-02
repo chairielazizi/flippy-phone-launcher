@@ -33,7 +33,7 @@
 - [x] Add `fastlane/metadata/android/en-US/` (title, descriptions, store icon, changelog; add Z Flip 5 cover screenshots before F-Droid submission)
 - [x] Configure reproducible release signing in `.github/workflows/release.yml` & strip `dependenciesInfo` in `app/build.gradle.kts`
 - [x] Audit dependencies for 100% FOSS compliance & prepare F-Droid / Obtainium recipe (`docs/RELEASE.md`)
-- [ ] Configure GitHub signing secrets & publish first GitHub Release (`v1.0.0`) for Obtainium and F-Droid MR
+- [x] Configure GitHub signing secrets & publish first GitHub Release (`v1.0.0`) for Obtainium and F-Droid MR
 
 ## Phase 4 — Future Enhancements (Post-v1)
 - [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts
