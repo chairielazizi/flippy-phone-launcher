@@ -1,6 +1,12 @@
-# Flippy Phone Launcher
+<p align="center">
+  <img src="docs/assets/flippy-logo.png" width="128" alt="Flippy Phone Launcher Logo" />
+</p>
 
-An open-source, native Android (**Kotlin + Jetpack Compose**) cover-screen launcher built for **Samsung Galaxy Z Flip** clamshell smartphones (`minSdk 34`, Android 14+).
+<h1 align="center">Flippy Phone Launcher</h1>
+
+<p align="center">
+  An open-source, native Android (<strong>Kotlin + Jetpack Compose</strong>) cover-screen launcher built for <strong>Samsung Galaxy Z Flip</strong> clamshell smartphones (<code>minSdk 34</code>, Android 14+).
+</p>
 
 Flippy Phone Launcher transforms the outer Flex Window into a full-featured, One UI-inspired launcher environment hosted via an accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`) on the secondary hardware display (`DisplayManager`), paired with a modern **Galaxy Studio** companion app on the main inner screen.
 
