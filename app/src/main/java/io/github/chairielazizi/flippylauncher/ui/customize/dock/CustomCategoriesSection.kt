@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -62,6 +64,7 @@ internal fun CustomCategoriesSection(
     apps: List<AppModel>,
     onUpsertCategory: (CustomAppCategory) -> Unit,
     onDeleteCategory: (String) -> Unit,
+    onReorderCategories: (List<CustomAppCategory>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var editingCategory by remember { mutableStateOf<CustomAppCategory?>(null) }
@@ -112,53 +115,86 @@ internal fun CustomCategoriesSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            categories.forEach { category ->
+            categories.forEachIndexed { index, category ->
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = resolveCategoryIcon(category.iconKey),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = resolveCategoryIcon(category.iconKey),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = category.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${category.packageNames.size} apps",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            OutlinedButton(onClick = { assigningCategory = category }) {
+                                Text("Apps")
+                            }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = category.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${category.packageNames.size} apps",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        OutlinedButton(onClick = { assigningCategory = category }) {
-                            Text("Apps")
-                        }
-                        IconButton(onClick = {
-                            editingCategory = category
-                            isCreatingNew = false
-                        }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = "Rename category")
-                        }
-                        IconButton(onClick = { onDeleteCategory(category.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete category")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    val mutable = categories.toMutableList()
+                                    val moved = mutable.removeAt(index)
+                                    mutable.add(index - 1, moved)
+                                    onReorderCategories(mutable)
+                                }
+                            ) {
+                                Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move category up")
+                            }
+                            IconButton(
+                                enabled = index < categories.lastIndex,
+                                onClick = {
+                                    val mutable = categories.toMutableList()
+                                    val moved = mutable.removeAt(index)
+                                    mutable.add(index + 1, moved)
+                                    onReorderCategories(mutable)
+                                }
+                            ) {
+                                Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move category down")
+                            }
+                            IconButton(onClick = {
+                                editingCategory = category
+                                isCreatingNew = false
+                            }) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Edit category")
+                            }
+                            IconButton(onClick = { onDeleteCategory(category.id) }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete category")
+                            }
                         }
                     }
                 }
@@ -225,10 +261,10 @@ private fun CategoryNameDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
+                    columns = GridCells.Fixed(5),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 180.dp),
+                        .heightIn(max = 220.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

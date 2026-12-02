@@ -305,9 +305,14 @@ fun CoverAppGridOverlay(
             query = searchQuery
         )
     }
-    // Paginated 12-item (4x3) slices of filteredApps, always keeping at least one page for empty state.
-    val appPages = remember(filteredApps) {
-        if (filteredApps.isEmpty()) listOf(emptyList()) else filteredApps.chunked(APPS_PER_GRID_PAGE)
+    // Custom categories render all matching apps on a single vertically-scrollable page;
+    // "All apps" keeps the horizontal 4x3 (12-item) paginated layout.
+    val appPages = remember(filteredApps, selectedCategory) {
+        when {
+            filteredApps.isEmpty() -> listOf(emptyList())
+            selectedCategory != null -> listOf(filteredApps)
+            else -> filteredApps.chunked(APPS_PER_GRID_PAGE)
+        }
     }
     // Total pager pages across fixed panels + app grid, and lock-restricted reachable page count.
     val totalPageCount = FIRST_APP_GRID_PAGE_INDEX + appPages.size
@@ -986,6 +991,7 @@ private fun InteractiveSection(
                                         onAppSelected(app)
                                     },
                                     hazeState = hazeState,
+                                    verticalScrollEnabled = selectedCategoryId != null,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }

@@ -1169,6 +1169,23 @@ class CoverAccessibilityService : AccessibilityService() {
         val isWindowEvent = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
         if (!isWindowEvent) return
+
+        // Unify Recents across inner main screen (DEFAULT_DISPLAY) and cover screen:
+        // when the user opens a launchable user app on the unfolded main display, record it
+        // into CoverRecentAppsTracker so it appears in Cover Recent Apps after folding.
+        if (event.displayId == Display.DEFAULT_DISPLAY) {
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                val mainPkg = event.packageName?.toString()?.trim()
+                if (!mainPkg.isNullOrEmpty() &&
+                    mainPkg != this.packageName &&
+                    runCatching { packageManager.getLaunchIntentForPackage(mainPkg) != null }.getOrDefault(false)
+                ) {
+                    ForegroundService.recordRecentApp(mainPkg)
+                }
+            }
+            return
+        }
+
         if (event.displayId != effectiveCoverDisplayId()) return
 
         val foregroundPackage = event.packageName

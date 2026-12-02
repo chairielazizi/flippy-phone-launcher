@@ -104,7 +104,8 @@ internal fun AppGridPageTile(
     emptyStateLabel: String = "No launchable apps",
     onAppSelected: (AppModel) -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
+    verticalScrollEnabled: Boolean = false
 ) {
     if (deferHydration) {
         LazyVerticalGrid(
@@ -133,17 +134,22 @@ internal fun AppGridPageTile(
         return
     }
 
-    // Pad remaining grid cells with nulls so partial final pages keep uniform 4x3 tile geometry.
-    val displaySlots = remember(apps) {
-        val placeholderCount = (APPS_PER_GRID_PAGE - apps.size).coerceAtLeast(0)
-        apps.map { it as AppModel? } + List(placeholderCount) { null }
+    // When scrolling vertically inside a custom category, show exact apps without padding;
+    // for the horizontal All Apps pages, pad partial final pages to preserve uniform 4x3 geometry.
+    val displaySlots = remember(apps, verticalScrollEnabled) {
+        if (verticalScrollEnabled) {
+            apps.map { it as AppModel? }
+        } else {
+            val placeholderCount = (APPS_PER_GRID_PAGE - apps.size).coerceAtLeast(0)
+            apps.map { it as AppModel? } + List(placeholderCount) { null }
+        }
     }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(GRID_COLUMNS),
         modifier = modifier,
         contentPadding = GRID_CONTENT_PADDING,
-        userScrollEnabled = false,
+        userScrollEnabled = verticalScrollEnabled,
         horizontalArrangement = Arrangement.spacedBy(GRID_TILE_GAP),
         verticalArrangement = Arrangement.spacedBy(GRID_TILE_GAP)
     ) {

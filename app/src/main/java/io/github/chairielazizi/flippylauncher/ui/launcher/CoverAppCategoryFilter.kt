@@ -16,15 +16,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,17 +50,25 @@ import io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory
 import io.github.chairielazizi.flippylauncher.models.AppModel
 
 internal val CATEGORY_ICON_OPTIONS: List<Pair<String, ImageVector>> = listOf(
+    "star" to Icons.Rounded.Star,
+    "computer" to Icons.Rounded.Computer,
+    "code" to Icons.Rounded.Code,
+    "terminal" to Icons.Rounded.Terminal,
     "folder" to Icons.Rounded.Folder,
     "chat" to Icons.Rounded.ChatBubble,
     "music" to Icons.Rounded.MusicNote,
+    "video" to Icons.Rounded.Movie,
     "work" to Icons.Rounded.Work,
     "games" to Icons.Rounded.SportsEsports,
     "camera" to Icons.Rounded.CameraAlt,
     "shopping" to Icons.Rounded.ShoppingBag,
     "finance" to Icons.Rounded.AccountBalanceWallet,
     "travel" to Icons.Rounded.DirectionsCar,
-    "star" to Icons.Rounded.Star,
+    "health" to Icons.Rounded.Favorite,
+    "book" to Icons.Rounded.MenuBook,
+    "tools" to Icons.Rounded.Build,
     "globe" to Icons.Rounded.Public,
+    "home" to Icons.Rounded.Home,
     "apps" to Icons.Rounded.Apps
 )
 
@@ -84,8 +100,8 @@ internal fun filterAppsForCategoryAndQuery(
 }
 
 /**
- * Compact icon-based category switcher shown on the cover app grid, with the active category
- * title displayed cleanly underneath the icon row.
+ * Compact icon-based category switcher shown on the cover app grid, with user categories
+ * ordered first and "All apps" placed last, plus the active category title below.
  */
 @Composable
 internal fun CoverCategoryFilterBar(
@@ -106,14 +122,6 @@ internal fun CoverCategoryFilterBar(
             contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
-            item(key = "all") {
-                CategoryIconButton(
-                    icon = Icons.Rounded.Apps,
-                    contentDescription = "All apps",
-                    selected = selectedCategoryId == null,
-                    onClick = { onSelectCategory(null) }
-                )
-            }
             items(categories, key = { it.id }) { category ->
                 CategoryIconButton(
                     icon = resolveCategoryIcon(category.iconKey),
@@ -122,6 +130,14 @@ internal fun CoverCategoryFilterBar(
                     onClick = {
                         onSelectCategory(if (selectedCategoryId == category.id) null else category.id)
                     }
+                )
+            }
+            item(key = "all") {
+                CategoryIconButton(
+                    icon = Icons.Rounded.Apps,
+                    contentDescription = "All apps",
+                    selected = selectedCategoryId == null,
+                    onClick = { onSelectCategory(null) }
                 )
             }
         }

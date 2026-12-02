@@ -184,6 +184,11 @@ internal fun DockScreen(
             onAction("Deleted category") {
                 store.deleteCustomAppCategory(categoryId)
             }
+        },
+        onReorderCategories = { reordered ->
+            onAction(null) {
+                store.setCustomAppCategories(reordered)
+            }
         }
     )
 }

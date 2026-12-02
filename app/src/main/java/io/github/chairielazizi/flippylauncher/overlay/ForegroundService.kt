@@ -191,6 +191,11 @@ class ForegroundService : Service() {
             activeServiceRef?.get()?.requestOverlayReclaimInternal(reason)
         }
 
+        /** Records a user app opened on any display (including main inner display) into unified Recents. */
+        fun recordRecentApp(packageName: String) {
+            activeServiceRef?.get()?.recentAppsTracker?.recordAppActive(packageName)
+        }
+
         /** Records [packageName] in the cover-screen recent-apps history ring buffer. */
         fun recordRecentCoverApp(packageName: String) {
             activeServiceRef?.get()?.recordRecentCoverAppInternal(packageName)
