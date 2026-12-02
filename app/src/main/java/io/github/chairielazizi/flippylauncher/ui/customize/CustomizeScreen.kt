@@ -197,6 +197,7 @@ internal fun CustomizeScreen(
     }
 
     Scaffold(
+        containerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.canvasBackground,
         topBar = {
             if (isCompactHeight) {
                 Row(
@@ -254,113 +255,117 @@ internal fun CustomizeScreen(
                     }
                 }
             } else {
-                TopAppBar(
-                    title = { Text(category.title) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Customize options")
-                        }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Customize",
+                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.displayLarge.copy(
+                                fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            ),
+                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Tailor your Flex Window experience",
+                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium,
+                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "Customize options",
+                            tint = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        )
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Reset to defaults") },
+                            leadingIcon = { Icon(Icons.Filled.RestartAlt, contentDescription = null) },
+                            onClick = { menuExpanded = false; confirmReset = true }
+                        )
+                        if (BuildConfig.DEBUG) {
                             DropdownMenuItem(
-                                text = { Text("Reset to defaults") },
-                                leadingIcon = { Icon(Icons.Filled.RestartAlt, contentDescription = null) },
-                                onClick = { menuExpanded = false; confirmReset = true }
+                                text = { Text("Export settings") },
+                                leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    runCatching { exportLauncher.launch("coverscreenos-settings.json") }
+                                        .onFailure { error ->
+                                            Log.w(LOG_TAG, "Unable to open export document", error)
+                                            scope.launch { snackbar.showSnackbar("Unable to open file picker") }
+                                        }
+                                }
                             )
-                            if (BuildConfig.DEBUG) {
-                                DropdownMenuItem(
-                                    text = { Text("Export settings") },
-                                    leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        runCatching { exportLauncher.launch("coverscreenos-settings.json") }
-                                            .onFailure { error ->
-                                                Log.w(LOG_TAG, "Unable to open export document", error)
-                                                scope.launch { snackbar.showSnackbar("Unable to open file picker") }
-                                            }
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Import settings") },
-                                    leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        runCatching { importLauncher.launch(arrayOf("application/json", "text/plain")) }
-                                            .onFailure { error ->
-                                                Log.w(LOG_TAG, "Unable to open import document", error)
-                                                scope.launch { snackbar.showSnackbar("Unable to open file picker") }
-                                            }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                )
-            }
-        }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            // Compact heights use chip tabs instead of a full TopAppBar + TabRow to preserve content height.
-            if (!expanded) {
-                if (isCompactHeight) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(CustomizeCategory.entries) { tab ->
-                            val selected = category == tab
-                            FilterChip(
-                                selected = selected,
-                                onClick = { onCategorySelected(tab) },
-                                modifier = Modifier.height(34.dp),
-                                label = { Text(tab.title, maxLines = 1) },
-                                leadingIcon = {
-                                    Icon(
-                                        tab.icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent.copy(alpha = 0.2f),
-                                    selectedLabelColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent,
-                                    selectedLeadingIconColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent,
-                                    containerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
-                                    labelColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary,
-                                    iconColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder,
-                                    selectedBorderColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent.copy(alpha = 0.5f)
-                                )
-                            )
-                        }
-                    }
-                } else {
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = category.ordinal,
-                        edgePadding = 12.dp
-                    ) {
-                        CustomizeCategory.entries.forEach { tab ->
-                            Tab(
-                                selected = category == tab,
-                                onClick = { onCategorySelected(tab) },
-                                text = { Text(tab.title) },
-                                icon = { Icon(tab.icon, contentDescription = null) }
+                            DropdownMenuItem(
+                                text = { Text("Import settings") },
+                                leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    runCatching { importLauncher.launch(arrayOf("application/json", "text/plain")) }
+                                        .onFailure { error ->
+                                            Log.w(LOG_TAG, "Unable to open import document", error)
+                                            scope.launch { snackbar.showSnackbar("Unable to open file picker") }
+                                        }
+                                }
                             )
                         }
                     }
                 }
             }
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            // Compact heights keep a single-row chip strip to preserve vertical height.
+            if (!expanded && isCompactHeight) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(CustomizeCategory.entries) { tab ->
+                        val selected = category == tab
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onCategorySelected(tab) },
+                            modifier = Modifier.height(34.dp),
+                            label = { Text(tab.title, maxLines = 1) },
+                            leadingIcon = {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent.copy(alpha = 0.2f),
+                                selectedLabelColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent,
+                                selectedLeadingIconColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent,
+                                containerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
+                                labelColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary,
+                                iconColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder,
+                                selectedBorderColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent.copy(alpha = 0.5f)
+                            )
+                        )
+                    }
+                }
+            }
             Row(Modifier.fillMaxSize()) {
-                // Wide/expanded layouts replace top category tabs with a persistent left navigation rail.
+                // Wide/expanded layouts replace top category selector with a persistent left navigation rail.
                 if (expanded) {
                     Column(
                         modifier = Modifier.width(200.dp).padding(8.dp),
@@ -383,8 +388,21 @@ internal fun CustomizeScreen(
                         .fillMaxSize()
                         .verticalScroll(scroll)
                         .padding(if (isCompactHeight) 12.dp else 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 10.dp else 12.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 10.dp else 14.dp)
                 ) {
+                    if (!expanded && !isCompactHeight) {
+                        GalaxyStudioCustomizeBentoHub(
+                            selectedCategory = category,
+                            settings = settings,
+                            onCategorySelected = onCategorySelected
+                        )
+                        Text(
+                            text = category.title,
+                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.labelMedium,
+                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
                     // Surface non-blocking reminders when required overlay or input accessibility services are off.
                     if (permissions.missing.isNotEmpty() && !noticeDismissed) {
                         val missingList = permissions.missing

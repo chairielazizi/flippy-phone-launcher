@@ -77,12 +77,11 @@ import kotlinx.coroutines.launch
  */
 private data class HomeTab(val route: String, @StringRes val title: Int, val icon: ImageVector)
 
-// Canonical tab list driving the floating bottom bar, side navigation rail, and swipe navigation.
+// Canonical 3-tab Galaxy Studio navigation list driving the floating bottom bar, rail, and swipe navigation.
 private val homeTabs = listOf(
     HomeTab(HomeRoutes.Dashboard, R.string.home_dashboard, Icons.Default.DashboardCustomize),
     HomeTab(HomeRoutes.Customize, R.string.home_customize, Icons.Default.Palette),
-    HomeTab(HomeRoutes.Permissions, R.string.home_permissions, Icons.Default.VerifiedUser),
-    HomeTab(HomeRoutes.About, R.string.home_about, Icons.Default.Info)
+    HomeTab(HomeRoutes.Permissions, R.string.home_permissions, Icons.Default.VerifiedUser)
 )
 
 /**
@@ -268,6 +267,13 @@ fun AppShell(
                                     ForegroundServiceHelper.startForegroundService(context)
                                 }
                             },
+                            onOpenCategory = { targetCategory ->
+                                navController.navigate(targetCategory.route) {
+                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
                             topBarActions = topBarActions
                         )
                     }
@@ -277,7 +283,8 @@ fun AppShell(
                     ) {
                         PermissionsScreen(
                             onContinue = { navController.navigateToTab(HomeRoutes.Dashboard) },
-                            onPermissionsChanged = { permissionRefreshKey++ }
+                            onPermissionsChanged = { permissionRefreshKey++ },
+                            onAbout = { navController.navigate(HomeRoutes.About) }
                         )
                     }
                     // Nested navigation subgraph grouping all CustomizeCategory destinations under Customize.

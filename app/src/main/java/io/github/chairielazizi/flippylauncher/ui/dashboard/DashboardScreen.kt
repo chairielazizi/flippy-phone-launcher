@@ -1,21 +1,21 @@
 package io.github.chairielazizi.flippylauncher.ui.dashboard
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,9 +23,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.BuildConfig
+import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
+import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
+import io.github.chairielazizi.flippylauncher.ui.appshell.CustomizeCategory
 import io.github.chairielazizi.flippylauncher.ui.appshell.TopBarStatusChip
 import io.github.chairielazizi.flippylauncher.ui.permissions.FeatureDegradedNotice
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
@@ -34,15 +38,8 @@ import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUINow
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIScaffold
 
 /**
- * Primary dashboard view hosted inside a [OneUIScaffold] with a live status pill ([OneUINowPill])
- * and top-bar [TopBarStatusChip].
- *
- * Presents [DashboardHeroCard], a dismissible [FeatureDegradedNotice] when required grants are
- * missing, [QuickActionsRow] controls, debug-only [RecentActivityCard], [TipsCarousel], and a
- * local [AlertDialog] cover-surface preview.
- *
- * @param onToggleService Starts or stops the foreground service and returns `false` if starting is
- *   blocked (for example due to missing required permissions).
+ * Primary Galaxy Studio dashboard hosted inside a [OneUIScaffold] with a live Z Flip 5 cover bezel
+ * preview, two-column status bento tiles, quick-customize shortcuts, and collapsible diagnostics.
  */
 @Composable
 fun DashboardScreen(
@@ -50,27 +47,31 @@ fun DashboardScreen(
     onPermissions: () -> Unit,
     onToggleService: () -> Boolean,
     modifier: Modifier = Modifier,
+    onOpenCategory: (CustomizeCategory) -> Unit = {},
     topBarActions: @Composable () -> Unit = {}
 ) {
-    // Controls whether the local "Cover Surface Preview" mock dialog is displayed.
-    var previewVisible by remember { mutableStateOf(false) }
-    // True when tapping Start failed (e.g., missing required permissions), showing an error hint below Quick Controls.
+    val context = LocalContext.current
+    val settingsStore = remember(context.applicationContext) {
+        LauncherSettingsStore(context.applicationContext)
+    }
+    val settings by settingsStore.settings.collectAsState(initial = LauncherSettings())
+    // True when tapping Start failed (e.g., missing required permissions), showing an error hint.
     var startBlocked by remember { mutableStateOf(false) }
     // Remembers if the user dismissed the "Limited features" warning banner across rotation/folding.
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
 
     OneUIScaffold(
-        title = "Flippy Phone Launcher",
-        subtitle = if (state.runtime.serviceActive) "Running • Clamshell Outer Display" else "Dormant • Tap to Start",
+        title = "Flippy Studio",
+        subtitle = if (state.runtime.serviceActive) "Active • Galaxy Z Flip Cover Display" else "Paused • Tap Start to enable",
         actions = {
             topBarActions()
             TopBarStatusChip(state)
         },
         nowPill = {
             OneUINowPill(
-                text = if (state.runtime.serviceActive) "Cover Active" else "Cover Dormant",
+                text = if (state.runtime.serviceActive) "Cover Active" else "Cover Paused",
                 icon = Icons.Filled.FiberManualRecord,
-                iconTint = if (state.runtime.serviceActive) Color(0xFF6EE7C0) else Color(0xFFFFB870),
+                iconTint = if (state.runtime.serviceActive) Color(0xFF34D399) else Color(0xFFFBBF24),
                 onClick = { startBlocked = !onToggleService() }
             )
         },
@@ -80,17 +81,31 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            verticalArrangement = Arrangement.spacedBy(OneUITheme.dimensions.cardSpacing)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                OneUICardGroup(header = "Status Overview") {
-                    DashboardHeroCard(state)
+                GalaxyStudioHeroCard(
+                    state = state,
+                    settings = settings,
+                    onToggleService = { startBlocked = !onToggleService() }
+                )
+            }
+
+            // Surfaced when ForegroundServiceHelper refuses to start due to incomplete prerequisites.
+            if (startBlocked) {
+                item {
+                    Text(
+                        "Start blocked: grant required permissions first.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = OneUITheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             }
 
             if (state.permissions.missing.isNotEmpty() && !noticeDismissed) {
                 item {
-                    // Names of still-missing required grants and matching singular/plural verb for the banner text.
                     val missingList = state.permissions.missing
                     val verb = if (missingList.size == 1) "is" else "are"
                     FeatureDegradedNotice(
@@ -103,24 +118,25 @@ fun DashboardScreen(
             }
 
             item {
-                OneUICardGroup(header = "Quick Controls") {
-                    QuickActionsRow(
-                        running = state.runtime.serviceActive,
-                        onToggleService = { startBlocked = !onToggleService() },
-                        onPermissions = onPermissions,
-                        onPreview = { previewVisible = true }
-                    )
-                }
+                GalaxyStudioBentoRow(
+                    state = state,
+                    settings = settings,
+                    onPermissions = onPermissions,
+                    onMediaSettings = { onOpenCategory(CustomizeCategory.DOCK) }
+                )
             }
 
-            // Surfaced when ForegroundServiceHelper refuses to start due to incomplete prerequisites.
-            if (startBlocked) {
-                item {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Start blocked: grant required permissions first.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = OneUITheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        text = "Quick Customize",
+                        style = OneUITheme.typography.labelMedium,
+                        color = OneUITheme.colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    GalaxyStudioShortcutsCard(
+                        settings = settings,
+                        onOpenCategory = onOpenCategory
                     )
                 }
             }
@@ -139,53 +155,11 @@ fun DashboardScreen(
                     TipsCarousel()
                 }
             }
-        }
-    }
 
-    // Local mock dialog previewing cover layout proportions without touching the outer display.
-    if (previewVisible) {
-        AlertDialog(
-            onDismissRequest = { previewVisible = false },
-            shape = OneUITheme.shapes.card,
-            containerColor = OneUITheme.colors.cardSurface,
-            title = {
-                Text(
-                    "Cover Surface Preview",
-                    style = OneUITheme.typography.titleLarge,
-                    color = OneUITheme.colors.textPrimary
-                )
-            },
-            text = {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(OneUITheme.colors.cardSurfaceVariant, shape = OneUITheme.shapes.card)
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        "Preview only - not the live cover display",
-                        style = OneUITheme.typography.labelMedium,
-                        color = OneUITheme.colors.textSecondary
-                    )
-                    Text(
-                        "Flippy Phone Launcher",
-                        style = OneUITheme.typography.displayLarge,
-                        color = OneUITheme.colors.textPrimary
-                    )
-                    Text(
-                        "Dock  |  Apps  |  Notifications",
-                        style = OneUITheme.typography.bodyLarge,
-                        color = OneUITheme.colors.textSecondary
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { previewVisible = false }) {
-                    Text("Close", color = OneUITheme.colors.accent)
-                }
+            item {
+                Spacer(Modifier.height(12.dp))
             }
-        )
+        }
     }
 }
 

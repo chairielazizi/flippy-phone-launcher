@@ -30,7 +30,7 @@ internal object HomeRoutes {
  * Each entry maps a customization tab to its URL-like route segment (`customize/<segment>`)
  * and corresponding deep-link URI.
  */
-internal enum class CustomizeCategory(
+enum class CustomizeCategory(
     /** URL-style trailing path segment appended after `"customize/"`. */
     val segment: String,
     /** User-visible label displayed in the Customize category selector. */

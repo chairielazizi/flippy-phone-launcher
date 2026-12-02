@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Flippy Phone Launcher</string>
-    <string name="home_dashboard">Dashboard</string>
+    <string name="home_dashboard">Studio</string>
     <string name="home_customize">Customize</string>
-    <string name="home_permissions">Permissions</string>
+    <string name="home_permissions">System</string>
     <string name="home_about">About</string>
     <string name="home_tour_welcome">Welcome to the new home screen</string>
     <string name="home_tour_dashboard">See your cover screen status and control the launcher from Dashboard.</string>

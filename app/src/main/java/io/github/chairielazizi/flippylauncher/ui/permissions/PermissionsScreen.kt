@@ -179,7 +179,8 @@ internal data class PermissionRowModel(
 fun PermissionsScreen(
     onContinue: () -> Unit,
     onPermissionsChanged: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAbout: (() -> Unit)? = null
 ) {
     // Android Context used to read permission states and construct Settings intents.
     val context = LocalContext.current
@@ -309,8 +310,8 @@ fun PermissionsScreen(
     )
 
     OneUIScaffold(
-        title = "Permissions",
-        subtitle = "Hardware & Accessibility Setup",
+        title = "System & Health",
+        subtitle = "Permissions, Shizuku & App Info",
         actions = {
             IconButton(onClick = ::refresh) {
                 Icon(
@@ -341,6 +342,7 @@ fun PermissionsScreen(
             onContinue = onContinue,
             onOpenAppSettings = { openSettings(AppPermissionHelper.createAppDetailsSettingsIntent(context)) },
             onRefresh = ::refresh,
+            onAbout = onAbout,
             modifier = Modifier.padding(paddingValues)
         )
     }
@@ -362,7 +364,8 @@ internal fun PermissionsContent(
     onContinue: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAbout: (() -> Unit)? = null
 ) {
     // True on short viewports (<= 480dp) to tighten vertical card spacing so more rows fit on screen.
     val isCompactHeight = LocalConfiguration.current.screenHeightDp <= 480
@@ -409,11 +412,111 @@ internal fun PermissionsContent(
         }
 
         item {
+            val shizukuRunning = remember(grants) {
+                io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.isShizukuRunning()
+            }
+            val shizukuGranted = remember(grants) {
+                io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()
+            }
+            OneUICardGroup(header = "Shizuku Bridge") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Cover DPI & Brightness Sync",
+                            style = OneUITheme.typography.bodyLarge,
+                            color = OneUITheme.colors.textPrimary
+                        )
+                        Text(
+                            text = when {
+                                shizukuGranted -> "Connected — DPI presets & cover brightness ready"
+                                shizukuRunning -> "Shizuku running — tap Grant to authorize"
+                                else -> "Optional — start Shizuku for DPI & One UI brightness"
+                            },
+                            style = OneUITheme.typography.bodyMedium,
+                            color = OneUITheme.colors.textSecondary
+                        )
+                    }
+                    if (shizukuGranted) {
+                        Surface(
+                            shape = CircleShape,
+                            color = androidx.compose.ui.graphics.Color(0xFF34D399).copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = "Linked",
+                                color = androidx.compose.ui.graphics.Color(0xFF34D399),
+                                style = OneUITheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    } else if (shizukuRunning) {
+                        OutlinedButton(
+                            onClick = {
+                                io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.requestPermission()
+                            },
+                            shape = CircleShape
+                        ) {
+                            Text("Grant")
+                        }
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = OneUITheme.colors.cardSurfaceVariant
+                        ) {
+                            Text(
+                                text = "Off",
+                                color = OneUITheme.colors.textSecondary,
+                                style = OneUITheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             OneUICardGroup(header = "Support & Diagnostics") {
                 PermissionSupportActions(
                     onOpenAppSettings = onOpenAppSettings,
                     onRefresh = onRefresh
                 )
+            }
+        }
+
+        if (onAbout != null) {
+            item(key = "about-flippy-launcher") {
+                OneUICardGroup(header = "About") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onAbout)
+                            .padding(vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "About Flippy Phone Launcher",
+                                style = OneUITheme.typography.bodyLarge,
+                                color = OneUITheme.colors.textPrimary
+                            )
+                            Text(
+                                text = "Version, open-source licenses & diagnostics",
+                                style = OneUITheme.typography.bodyMedium,
+                                color = OneUITheme.colors.textSecondary
+                            )
+                        }
+                        Text(
+                            text = "Open",
+                            style = OneUITheme.typography.labelMedium,
+                            color = OneUITheme.colors.accent
+                        )
+                    }
+                }
             }
         }
 
