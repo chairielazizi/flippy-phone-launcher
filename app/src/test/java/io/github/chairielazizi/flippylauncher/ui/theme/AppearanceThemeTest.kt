@@ -8,8 +8,8 @@ import org.junit.Test
 class AppearanceThemeTest {
     @Test
     fun `default palette stays identical in both modes`() {
-        assertEquals(CoverOSPrimary, coverAccentScheme(AccentColor.DEFAULT, true).primary)
-        assertEquals(CoverOSLightPrimary, coverAccentScheme(AccentColor.DEFAULT, false).primary)
+        assertEquals(FlippyPrimary, coverAccentScheme(AccentColor.DEFAULT, true).primary)
+        assertEquals(FlippyLightPrimary, coverAccentScheme(AccentColor.DEFAULT, false).primary)
     }
 
     @Test

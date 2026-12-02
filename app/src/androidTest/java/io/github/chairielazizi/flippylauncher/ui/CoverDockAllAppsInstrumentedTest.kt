@@ -5,7 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,7 +19,7 @@ class CoverDockAllAppsInstrumentedTest {
     fun `fourth slot routes to all apps only when enabled`() {
         var opened = 0
         composeRule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 OneUiDockRow(
                     dockSlots = listOf(null, null, null, null),
                     onAppSelected = { error("Empty slot launched a package") },
@@ -35,7 +35,7 @@ class CoverDockAllAppsInstrumentedTest {
     @Test
     fun `legacy dock does not show all apps`() {
         composeRule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 OneUiDockRow(
                     dockSlots = listOf(null, null, null, null),
                     onAppSelected = { error("Empty slot launched a package") }

@@ -58,7 +58,7 @@ import io.github.chairielazizi.flippylauncher.helpers.InputCapabilityDetector
 import io.github.chairielazizi.flippylauncher.helpers.InputCapabilitySnapshot
 import io.github.chairielazizi.flippylauncher.models.AppModel
 import io.github.chairielazizi.flippylauncher.repository.PackageManagerAppScannerRepository
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCornerRadiusMedium
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +166,7 @@ internal fun InputCustomizationCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(CoverOSCornerRadiusMedium)
+        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
     ) {
         Column(
             modifier = Modifier
@@ -701,7 +701,7 @@ private fun InputCapabilityStatusCard(
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "CoverScreenOS T9: ${if (capabilitySnapshot.isCoverT9Enabled) "enabled" else "disabled"}" +
+                    text = "Flippy Keyboard: ${if (capabilitySnapshot.isCoverT9Enabled) "enabled" else "disabled"}" +
                         " | default=${if (capabilitySnapshot.isCoverT9Default) "yes" else "no"}",
                     style = MaterialTheme.typography.bodySmall
                 )

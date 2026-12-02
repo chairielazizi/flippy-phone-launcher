@@ -6,7 +6,7 @@ import android.content.Intent
 import io.github.chairielazizi.flippylauncher.helpers.ForegroundServiceHelper
 
 /**
- * Manifest-registered [BroadcastReceiver] that restores the Cover-Screen-OS foreground service
+ * Manifest-registered [BroadcastReceiver] that restores the Flippy Phone Launcher foreground service
  * automatically after device startup or self-package updates.
  *
  * Listens for:

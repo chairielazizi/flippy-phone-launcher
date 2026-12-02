@@ -29,8 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSBatteryChargingColor
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSDestructiveColor
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyBatteryChargingColor
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyDestructiveColor
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUIType
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiChip
 import kotlin.math.roundToInt
@@ -129,8 +129,8 @@ internal fun BatteryStatusPill(status: BatteryStatusSnapshot, modifier: Modifier
     val trackColor = Color.White.copy(alpha = 0.18f)
     // Semantic fill color: destructive red when critical, charging accent when plugged in, else white.
     val fillColor = when {
-        status.levelPercent <= 15 -> CoverOSDestructiveColor
-        status.isCharging -> CoverOSBatteryChargingColor
+        status.levelPercent <= 15 -> FlippyDestructiveColor
+        status.isCharging -> FlippyBatteryChargingColor
         else -> Color.White
     }
 

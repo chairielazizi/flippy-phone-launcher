@@ -59,8 +59,8 @@ import io.github.chairielazizi.flippylauncher.ui.CoverSearchUiTestTags
 import io.github.chairielazizi.flippylauncher.ui.ExpandedNowPlayingPanel
 import io.github.chairielazizi.flippylauncher.ui.OneUiDockRow
 import io.github.chairielazizi.flippylauncher.ui.openMediaApplicationFromOverlay
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCallActiveColor
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTextStyles
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCallActiveColor
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTextStyles
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUITokens
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiChip
@@ -159,14 +159,14 @@ internal fun LockAndDockTile(
 
                         Text(
                             text = timeLabel,
-                            style = CoverOSTextStyles.ClockText.copy(fontSize = 28.sp),
+                            style = FlippyTextStyles.ClockText.copy(fontSize = 28.sp),
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Clip
                         )
                         Text(
                             text = dateLabel,
-                            style = CoverOSTextStyles.DateText,
+                            style = FlippyTextStyles.DateText,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -402,7 +402,7 @@ private fun LockTopNotificationHighlights(
             val iconBitmap = rememberPackageIconBitmap(notification.packageName)
             // Call-active accent fill distinguishes ongoing alerts from translucent standard alert pills.
             val badgeColor = if (notification.isOngoing) {
-                CoverOSCallActiveColor.copy(alpha = 0.6f)
+                FlippyCallActiveColor.copy(alpha = 0.6f)
             } else {
                 Color.White.copy(alpha = 0.16f)
             }

@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chairielazizi.flippylauncher.models.CoverNotificationModel
 import io.github.chairielazizi.flippylauncher.notifications.CoverNotificationListenerService
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSDestructiveColor
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyDestructiveColor
 import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUIType
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUITokens
@@ -619,7 +619,7 @@ private fun NotificationGroupRow(
             val isDismissTarget = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd ||
                 dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
             val color by animateColorAsState(
-                targetValue = if (isDismissTarget) CoverOSDestructiveColor.copy(alpha = 0.55f) else Color.Transparent,
+                targetValue = if (isDismissTarget) FlippyDestructiveColor.copy(alpha = 0.55f) else Color.Transparent,
                 animationSpec = oneUiSpring(),
                 label = "dismissColor"
             )

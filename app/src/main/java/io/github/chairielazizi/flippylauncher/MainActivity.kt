@@ -12,10 +12,10 @@ import androidx.compose.ui.Modifier
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
 import io.github.chairielazizi.flippylauncher.ui.appshell.AppShell
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 
 /**
- * Companion phone-screen entry point for Cover-Screen-OS.
+ * Companion phone-screen entry point for Flippy Phone Launcher.
  *
  * While the cover display desktop is rendered independently inside an overlay service, this
  * [ComponentActivity] hosts the main-screen companion UI ([AppShell]) where users complete
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
             // for the first frame until DataStore finishes reading from disk.
             val settings by settingsStore.settings.collectAsState(initial = LauncherSettings())
 
-            CoverOSTheme(
+            FlippyTheme(
                 themePreference = settings.themePreference,
                 accentColor = settings.accentColor,
                 panelCornerRadiusDp = settings.panelCornerRadiusDp

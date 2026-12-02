@@ -1,4 +1,4 @@
-Cover Screen OS bundles two offline word-frequency corpora for keyboard
+Flippy Phone Launcher bundles two offline word-frequency corpora for keyboard
 autocorrect and predictive text:
 
   - assets/english_words.bin  — unigram corpus (82,765 words), "word frequency" per line, gzip-compressed.

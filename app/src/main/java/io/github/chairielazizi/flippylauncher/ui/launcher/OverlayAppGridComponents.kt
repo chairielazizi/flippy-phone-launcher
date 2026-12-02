@@ -51,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.models.AppModel
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTextStyles
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTextStyles
 import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverOverlayAccent
 import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverOverlayOnAccent
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
@@ -526,7 +526,7 @@ private fun AppGridTile(
 
             Text(
                 text = app.name,
-                style = CoverOSTextStyles.AppLabelText,
+                style = FlippyTextStyles.AppLabelText,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

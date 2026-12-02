@@ -18,7 +18,7 @@ import io.github.chairielazizi.flippylauncher.repository.PackageManagerAppScanne
 import io.github.chairielazizi.flippylauncher.overlay.CoverLaunchCoordinator
 import io.github.chairielazizi.flippylauncher.overlay.LauncherOverlayHost
 import io.github.chairielazizi.flippylauncher.ui.launcher.CoverAppGridOverlay
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -89,7 +89,7 @@ class CoverAppGridOverlayAccessibilityHostingInstrumentedTest {
             val isDeviceLocked by host.deviceLockState
                 .collectAsStateWithLifecycle(initialValue = false)
 
-            CoverOSTheme(themePreference = settings.themePreference) {
+            FlippyTheme(themePreference = settings.themePreference) {
                 CoverAppGridOverlay(
                     repository = host.appRepository,
                     onAppSelected = { appModel -> host.onAppSelected(appModel) },

@@ -23,11 +23,11 @@ private val CoverScreenVerticalPadding = 8.dp
 private val CoverScreenMinTouchTarget = 48.dp
 
 /** One UI uses noticeably larger, "continuous" corner radii than stock Material. */
-val CoverOSCornerRadiusLarge = 34.dp
+val FlippyCornerRadiusLarge = 34.dp
 /** Holds the 24dp medium continuous corner radius used for standard overlay cards and inner panels. */
-val CoverOSCornerRadiusMedium = 24.dp
+val FlippyCornerRadiusMedium = 24.dp
 /** Holds the 16dp small continuous corner radius used for compact tiles, badges, and chips. */
-val CoverOSCornerRadiusSmall = 16.dp
+val FlippyCornerRadiusSmall = 16.dp
 
 /**
  * Applies standard cover-screen outer padding around a layout element.

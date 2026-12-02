@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 
 /**
  * Preview gallery for the One UI 8 design system: every depth tier against the three
@@ -37,7 +37,7 @@ private val PreviewWallpaperMid = Color(0xFF5B6B8C)
  */
 @Composable
 private fun OneUiPreviewGallery(backgroundColor: Color) {
-    CoverOSTheme {
+    FlippyTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()

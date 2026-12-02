@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +26,7 @@ class ComposingTextPreviewTest {
 
     @Test fun shortTextShowsNoExpandAffordanceOrLineCounter() {
         rule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 ComposingTextPreview(
                     text = "hello world",
                     modifier = Modifier.testTag("preview")
@@ -39,7 +39,7 @@ class ComposingTextPreviewTest {
 
     @Test fun longTextShowsExpandAffordanceAndTogglesOnTap() {
         rule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 ComposingTextPreview(
                     text = longMessage,
                     modifier = Modifier.testTag("preview")
@@ -55,7 +55,7 @@ class ComposingTextPreviewTest {
 
     @Test fun charCounterReflectsTypedLength() {
         rule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 ComposingTextPreview(text = "hola", modifier = Modifier.testTag("preview"))
             }
         }
@@ -64,7 +64,7 @@ class ComposingTextPreviewTest {
 
     @Test fun emptyTextShowsPlaceholderAndNoCounter() {
         rule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 ComposingTextPreview(
                     text = "",
                     placeholder = "Type or tap keys...",

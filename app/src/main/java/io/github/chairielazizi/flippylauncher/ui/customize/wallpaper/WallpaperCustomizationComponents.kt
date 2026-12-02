@@ -59,8 +59,8 @@ import io.github.chairielazizi.flippylauncher.ui.WallpaperFrame
 import io.github.chairielazizi.flippylauncher.ui.WallpaperMediaContent
 import io.github.chairielazizi.flippylauncher.ui.decodeWallpaperPreviewFrame
 import io.github.chairielazizi.flippylauncher.helpers.CoverDisplayHelper
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCornerRadiusMedium
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCornerRadiusSmall
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusSmall
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 import kotlinx.coroutines.Dispatchers
@@ -415,7 +415,7 @@ private fun WallpaperPreviewCard(
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(CoverOSCornerRadiusSmall),
+        shape = RoundedCornerShape(FlippyCornerRadiusSmall),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.32f))
     ) {

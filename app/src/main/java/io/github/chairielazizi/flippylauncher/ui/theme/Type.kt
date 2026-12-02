@@ -6,10 +6,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Holds the default Material 3 [Typography] table wired into `MaterialTheme` by [CoverOSTheme].
- * Cover-screen-specific typography uses the custom presets inside [CoverOSTextStyles].
+ * Holds the default Material 3 [Typography] table wired into `MaterialTheme` by [FlippyTheme].
+ * Cover-screen-specific typography uses the custom presets inside [FlippyTextStyles].
  */
-val CoverOSTypography = Typography()
+val FlippyTypography = Typography()
 
 /**
  * Cover-screen type scale.
@@ -19,7 +19,7 @@ val CoverOSTypography = Typography()
  * medium-weight date sitting close beneath it; and compact, slightly
  * heavier labels under app icons so they stay legible at cover-screen size.
  */
-object CoverOSTextStyles {
+object FlippyTextStyles {
 
     /** Holds the large, thin-weight (`42.sp`, Light) clock readout style with tightened letter spacing so big numerals look cohesive. */
     val ClockText = TextStyle(

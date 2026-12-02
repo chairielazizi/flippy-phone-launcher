@@ -232,7 +232,7 @@ internal fun CustomizeScreen(
                                 leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
-                                    runCatching { exportLauncher.launch("coverscreenos-settings.json") }
+                                    runCatching { exportLauncher.launch("flippylauncher-settings.json") }
                                         .onFailure { error ->
                                             Log.w(LOG_TAG, "Unable to open export document", error)
                                             scope.launch { snackbar.showSnackbar("Unable to open file picker") }
@@ -299,7 +299,7 @@ internal fun CustomizeScreen(
                                 leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
-                                    runCatching { exportLauncher.launch("coverscreenos-settings.json") }
+                                    runCatching { exportLauncher.launch("flippylauncher-settings.json") }
                                         .onFailure { error ->
                                             Log.w(LOG_TAG, "Unable to open export document", error)
                                             scope.launch { snackbar.showSnackbar("Unable to open file picker") }

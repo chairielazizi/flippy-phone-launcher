@@ -64,7 +64,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.lifecycleScope
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,7 +116,7 @@ class CoverWidgetPickerActivity : ComponentActivity() {
             // Current theme and corner-radius preferences so the picker matches the cover launcher.
             val settings by settingsStore.settings.collectAsState(initial = LauncherSettings())
 
-            CoverOSTheme(
+            FlippyTheme(
                 themePreference = settings.themePreference,
                 accentColor = settings.accentColor,
                 panelCornerRadiusDp = settings.panelCornerRadiusDp

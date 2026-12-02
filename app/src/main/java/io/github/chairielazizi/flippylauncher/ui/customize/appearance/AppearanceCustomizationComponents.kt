@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.datastore.ThemePreference
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCornerRadiusMedium
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 
@@ -38,7 +38,7 @@ internal fun AppearanceCustomizationCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(CoverOSCornerRadiusMedium)
+        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
     ) {
         Column(
             modifier = Modifier

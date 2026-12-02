@@ -25,7 +25,7 @@ import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.overlay.surface.CoverComposeSurface
 import io.github.chairielazizi.flippylauncher.notifications.CallPackageMatchers
 import io.github.chairielazizi.flippylauncher.ui.launcher.CoverAppGridOverlay
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.launch
 
@@ -588,7 +588,7 @@ class CoverAccessibilityService : AccessibilityService() {
             val homeNavigationSignal by homeNavigationRequests
                 .collectAsStateWithLifecycle(initialValue = 0L)
 
-            CoverOSTheme(
+            FlippyTheme(
                 themePreference = launcherSettings.themePreference,
                 accentColor = launcherSettings.accentColor,
                 panelCornerRadiusDp = launcherSettings.panelCornerRadiusDp
@@ -1094,7 +1094,7 @@ class CoverAccessibilityService : AccessibilityService() {
             val overlayScope = androidx.compose.runtime.rememberCoroutineScope()
             val swipeThresholdPx = 56f * androidx.compose.ui.platform.LocalDensity.current.density
 
-            CoverOSTheme(
+            FlippyTheme(
                 themePreference = settings.themePreference,
                 accentColor = settings.accentColor,
                 panelCornerRadiusDp = settings.panelCornerRadiusDp
@@ -1157,7 +1157,7 @@ class CoverAccessibilityService : AccessibilityService() {
      *
      * Handles:
      * 1. Filtering to `TYPE_WINDOW_STATE_CHANGED` / `TYPE_WINDOWS_CHANGED` on [effectiveCoverDisplayId].
-     * 2. Updating [latestForegroundPackage] while ignoring our own package so Cover-Screen-OS
+     * 2. Updating [latestForegroundPackage] while ignoring our own package so Flippy Phone Launcher
      *    overlays (keyboard, media panel, launcher) never self-trigger overlay resumption.
      * 3. Tracking recently active user apps (`lastKnownUserAppPackage`) to guard against premature reclaim.
      * 4. Delegating incoming-call UI detection to [ForegroundService.requestIncomingCallPassthrough].

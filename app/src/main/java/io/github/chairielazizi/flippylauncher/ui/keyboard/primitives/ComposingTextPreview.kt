@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import kotlin.math.min
 
 /**
@@ -160,7 +160,7 @@ private val CounterFontSize = 10.sp
 @Preview(showBackground = true, name = "ComposingTextPreview — short")
 @Composable
 private fun ComposingTextPreviewShortPreview() {
-    CoverOSTheme {
+    FlippyTheme {
         ComposingTextPreview(text = "hello world", modifier = Modifier.fillMaxWidth().padding(16.dp))
     }
 }
@@ -169,7 +169,7 @@ private fun ComposingTextPreviewShortPreview() {
 @Preview(showBackground = true, name = "ComposingTextPreview — long, collapsed")
 @Composable
 private fun ComposingTextPreviewLongPreview() {
-    CoverOSTheme {
+    FlippyTheme {
         ComposingTextPreview(
             text = (1..10).joinToString(" ") { "line$it sample text wraps across the tile width" },
             modifier = Modifier.fillMaxWidth().padding(16.dp)
