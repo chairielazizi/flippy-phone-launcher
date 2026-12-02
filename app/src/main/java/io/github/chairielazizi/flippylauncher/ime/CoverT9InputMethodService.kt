@@ -80,7 +80,7 @@ import io.github.chairielazizi.flippylauncher.ui.keyboard.primitives.HapticTier
 import io.github.chairielazizi.flippylauncher.ui.keyboard.primitives.rememberHapticPerformer
 import io.github.chairielazizi.flippylauncher.ui.keyboard.primitives.rememberKeySoundPerformer
 import io.github.chairielazizi.flippylauncher.ui.keyboard.rememberContactSuggestionRevision
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,7 +126,7 @@ class CoverT9InputMethodService : InputMethodService() {
             setViewTreeSavedStateRegistryOwner(composeOwner)
             setViewTreeViewModelStoreOwner(composeOwner)
             setContent {
-                CoverOSTheme {
+                FlippyTheme {
                     // DataStore wrapper and reactive snapshot for keyboard height, one-handed dock, and autocorrect toggles.
                     val settingsStore = remember { LauncherSettingsStore(applicationContext) }
                     val settings by settingsStore.settings.collectAsState(initial = LauncherSettings())
@@ -477,7 +477,7 @@ class CoverImeSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 CoverImeSettingsScreen(
                     onBack = { finish() }
                 )

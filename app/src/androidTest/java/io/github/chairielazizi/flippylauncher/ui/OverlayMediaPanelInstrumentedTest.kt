@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chairielazizi.flippylauncher.models.CoverMediaModel
 import io.github.chairielazizi.flippylauncher.models.CoverNotificationModel
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,7 +33,7 @@ class OverlayMediaPanelInstrumentedTest {
     fun pillKeepsItsHeightAndOpensExpandedPlayer() {
         var opened = 0
         composeRule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 CompactNowPlayingCard(
                     mediaNotification = notification("A long title ".repeat(20)),
                     onOpenExpanded = { opened++ },
@@ -49,7 +49,7 @@ class OverlayMediaPanelInstrumentedTest {
     fun emptyPillOpensMediaApp() {
         var opened = 0
         composeRule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 CompactNowPlayingCard(
                     mediaNotification = null,
                     onOpenExpanded = { error("No media to expand") },
@@ -67,7 +67,7 @@ class OverlayMediaPanelInstrumentedTest {
         var dismissed = 0
         val actions = mutableListOf<String?>()
         composeRule.setContent {
-            CoverOSTheme {
+            FlippyTheme {
                 ExpandedNowPlayingPanel(
                     mediaNotification = current.value,
                     visible = true,

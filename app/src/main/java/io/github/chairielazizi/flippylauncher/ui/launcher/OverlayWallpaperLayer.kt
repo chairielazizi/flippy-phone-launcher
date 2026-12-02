@@ -40,8 +40,8 @@ import io.github.chairielazizi.flippylauncher.datastore.WallpaperScaleMode
 import io.github.chairielazizi.flippylauncher.datastore.MAX_WALLPAPER_ZOOM
 import io.github.chairielazizi.flippylauncher.ui.launcher.WallpaperStaticFrame
 import io.github.chairielazizi.flippylauncher.ui.launcher.WallpaperTransformFrame
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSDarkBackground
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSDarkSurfaceVariant
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyDarkBackground
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyDarkSurfaceVariant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -114,7 +114,7 @@ internal fun CoverWallpaperLayer(
         Box(
             modifier = modifier.background(
                 Brush.verticalGradient(
-                    colors = listOf(CoverOSDarkSurfaceVariant, CoverOSDarkBackground)
+                    colors = listOf(FlippyDarkSurfaceVariant, FlippyDarkBackground)
                 )
             )
         )

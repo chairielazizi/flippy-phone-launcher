@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.chairielazizi.flippylauncher.R
 import io.github.chairielazizi.flippylauncher.overlay.CoverAccessibilityService
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverScreenOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 
 /**
  * Cover-display activity rendering the mirrored main display via [SurfaceView] and forwarding
@@ -49,7 +49,7 @@ class CoverMirrorActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            CoverScreenOSTheme {
+            FlippyTheme {
                 val isMirroring by MirrorSessionManager.isMirroringActive.collectAsState()
                 Column(
                     modifier = Modifier

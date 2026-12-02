@@ -20,7 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.chairielazizi.flippylauncher.datastore.KeyboardStrategy
 import io.github.chairielazizi.flippylauncher.repository.PackageManagerAppScannerRepository
 import io.github.chairielazizi.flippylauncher.ui.launcher.CoverAppGridOverlay
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTheme
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTheme
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -222,7 +222,7 @@ class CoverAppGridOverlayInputModeInstrumentedTest {
             val inputModeState = remember { mutableStateOf(initialMode) }
             inputModeStateRef.set(inputModeState)
 
-            CoverOSTheme {
+            FlippyTheme {
                 CoverAppGridOverlay(
                     repository = repository,
                     onAppSelected = {},

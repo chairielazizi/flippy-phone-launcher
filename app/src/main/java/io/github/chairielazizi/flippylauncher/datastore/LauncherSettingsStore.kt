@@ -100,7 +100,7 @@ enum class ThemePreference {
 	DARK
 }
 
-/** Accent color palette applied across Cover-Screen-OS UI surfaces and controls. */
+/** Accent color palette applied across Flippy Phone Launcher UI surfaces and controls. */
 enum class AccentColor {
 	DEFAULT,
 	MINT,
@@ -462,7 +462,7 @@ private fun encodeCustomAppCategories(categories: List<CustomAppCategory>): Stri
 }
 
 /**
- * Primary Jetpack DataStore `<Preferences>` repository for Cover-Screen-OS settings and managed
+ * Primary Jetpack DataStore `<Preferences>` repository for Flippy Phone Launcher settings and managed
  * wallpaper media.
  *
  * Exposes reactive [Flow] streams ([settings], [welcomeTourSeen]) mapped from DataStore preferences,
@@ -965,7 +965,7 @@ class LauncherSettingsStore(
 		}
 	}
 
-	/** Updates the accent color palette applied across Cover-Screen-OS surfaces. */
+	/** Updates the accent color palette applied across Flippy Phone Launcher surfaces. */
 	suspend fun setAccentColor(accentColor: AccentColor) {
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { it[LauncherPreferencesKeys.accentColor] = accentColor.name }

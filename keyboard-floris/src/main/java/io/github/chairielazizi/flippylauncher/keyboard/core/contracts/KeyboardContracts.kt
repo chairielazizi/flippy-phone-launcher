@@ -4,7 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 
 /**
- * Layout modes supported by the CoverOS keyboard engine.
+ * Layout modes supported by the Flippy cover keyboard engine.
  */
 enum class LayoutMode {
     /** Compact letter-by-letter QWERTY keyboard for cover-screen typing and glide input. */

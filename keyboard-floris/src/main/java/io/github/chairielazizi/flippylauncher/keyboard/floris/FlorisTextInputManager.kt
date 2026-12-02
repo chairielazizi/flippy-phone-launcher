@@ -7,7 +7,7 @@ import io.github.chairielazizi.flippylauncher.keyboard.nlp.DTWGlideDecoder
 import io.github.chairielazizi.flippylauncher.keyboard.nlp.T9PredictiveEngine
 
 /**
- * Upstream FlorisBoard `TextInputManager` / `KeyEventDispatcher` equivalent for Cover-Screen-OS.
+ * Upstream FlorisBoard `TextInputManager` / `KeyEventDispatcher` equivalent for Flippy Phone Launcher.
  *
  * Coordinates key action dispatching, shift & auto-capitalization state, T9 predictive digit
  * buffering vs. 650ms multi-tap cycling, clear-with-undo recovery, autocorrect-on-space,

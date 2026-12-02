@@ -18,7 +18,7 @@ import io.github.chairielazizi.flippylauncher.overlay.CoverAccessibilityService
 
 /**
  * Centralizes permission checks, special system-service enablement queries, and settings intents
- * required by Cover-Screen-OS.
+ * required by Flippy Phone Launcher.
  *
  * Because the cover-screen overlay is hosted via an [AccessibilityService] window
  * (`TYPE_ACCESSIBILITY_OVERLAY`) rather than `SYSTEM_ALERT_WINDOW`, the primary gating checks

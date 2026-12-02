@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * paired with visibility state for the Cover Recents Task Switcher carousel.
  *
  * Filters out system chrome (`com.android.systemui`, `com.samsung.systemui`, AOD), stock
- * launchers, and Cover-Screen-OS itself so only launchable cover apps appear in Recents.
+ * launchers, and Flippy Phone Launcher itself so only launchable cover apps appear in Recents.
  */
 internal class CoverRecentAppsTracker(
     private val selfPackageName: String = "",

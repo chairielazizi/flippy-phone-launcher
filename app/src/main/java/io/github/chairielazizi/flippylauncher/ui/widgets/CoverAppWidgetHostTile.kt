@@ -53,7 +53,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.roundToInt
 
-// Shared rounded corner radius matching CoverOS glass cards on the cover display.
+// Shared rounded corner radius matching Flippy glass cards on the cover display.
 private val WIDGET_CORNER_RADIUS = 18.dp
 
 /**
@@ -260,7 +260,7 @@ fun CoverAppWidgetHostTile(
                                     )
                                 }
 
-                                // Intercept widget taps in Compose so CoverOS hides the overlay and
+                                // Intercept widget taps in Compose so Flippy hides the overlay and
                                 // launches the widget's owning app on the cover display via CoverAppLauncher,
                                 // while still yielding to parent verticalScroll and the delete button above.
                                 if (widgetPackageName != null) {

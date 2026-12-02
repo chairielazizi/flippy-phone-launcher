@@ -53,7 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import io.github.chairielazizi.flippylauncher.datastore.COVER_DOCK_SLOT_COUNT
 import io.github.chairielazizi.flippylauncher.models.AppModel
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSCornerRadiusMedium
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 
@@ -78,7 +78,7 @@ internal fun DockCustomizationCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(CoverOSCornerRadiusMedium)
+        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
     ) {
         Column(
             modifier = Modifier

@@ -1097,7 +1097,7 @@ class CoverInputAccessibilityService : AccessibilityService() {
     /**
      * Tracks foreground window changes on the cover display, triggers incoming-call overlay
      * passthrough, and debounces cover-home/launcher surface detection before reclaiming the
-     * Cover-Screen-OS launcher overlay.
+     * Flippy Phone Launcher overlay.
      */
     private fun processForegroundTrackingAndReclaim(event: AccessibilityEvent, foregroundPackage: String) {
         val isWindowEvent = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||

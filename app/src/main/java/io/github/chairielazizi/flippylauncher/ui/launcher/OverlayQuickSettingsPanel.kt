@@ -109,7 +109,7 @@ import io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_T
 import io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId
 import io.github.chairielazizi.flippylauncher.helpers.QuickSettingsController
 import io.github.chairielazizi.flippylauncher.ui.CoverSearchUiTestTags
-import io.github.chairielazizi.flippylauncher.ui.theme.CoverOSTextStyles
+import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTextStyles
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUITokens
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiPanel
 
@@ -248,7 +248,7 @@ internal fun QuickSettingsPanelTile(
             ) {
                 Text(
                     text = if (isEditing) "Edit quick settings" else "Quick settings",
-                    style = CoverOSTextStyles.SectionLabelText,
+                    style = FlippyTextStyles.SectionLabelText,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )

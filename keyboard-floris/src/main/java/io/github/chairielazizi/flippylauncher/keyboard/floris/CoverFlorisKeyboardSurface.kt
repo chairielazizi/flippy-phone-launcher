@@ -109,7 +109,7 @@ internal fun normalizeGlidePathToQwerty(
 }
 
 /**
- * Main Jetpack Compose keyboard surface for Cover-Screen-OS, powered by the
+ * Main Jetpack Compose keyboard surface for Flippy Phone Launcher, powered by the
  * FlorisBoard JSON layout parser (`FlorisLayoutParser`), `PopupSet` popup system,
  * `FlorisSmartbar`, `FlorisThemePalette` (Snygg-style tokens), and `FlorisTextInputManager`.
  *
