@@ -101,7 +101,7 @@ Consolidated workflow guidelines for contributors and automated agents:
   - For planned features or PR-based work, check or open an issue first and use a short, descriptive branch name (e.g., `fix/morphe-app-launch`, `feat/cover-dpi`, `docs/cleanup`).
   - Keep edits small, focused, and consistent with existing code style; avoid unrelated renames.
 - **Commits & Pull Requests**:
-  - Explain **what changed**, **why it changed**, and **which tests were run** (plus screenshots/clips for UI changes).
+  - Follow **Conventional Commits** (`fix:`, `feat:`, `docs:`, `chore:`, `refactor:`, `test:`, `style:`) with a concise imperative subject line and detailed body bullets explaining **what changed**, **why it changed**, and **which tests were run**.
   - Link related issues using closing keywords (e.g., `Closes #123`) when opening a PR.
 - **Writing Style**:
   - Use plain, direct language with short bullets; avoid unnecessary jargon.
