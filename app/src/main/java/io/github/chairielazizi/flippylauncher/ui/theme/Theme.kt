@@ -41,10 +41,16 @@ private val CoverOSDarkColorScheme = darkColorScheme(
     background = CoverOSDarkBackground,
     surface = CoverOSDarkSurface,
     surfaceVariant = CoverOSDarkSurfaceVariant,
+    surfaceContainerLowest = CoverOSDarkBackground,
+    surfaceContainerLow = CoverOSDarkSurface,
+    surfaceContainer = CoverOSDarkSurface,
+    surfaceContainerHigh = CoverOSDarkSurfaceVariant,
+    surfaceContainerHighest = CoverOSDarkSurfaceVariant,
     onBackground = CoverOSDarkOnBackground,
     onSurface = CoverOSDarkOnSurface,
     onSurfaceVariant = CoverOSDarkOnSurfaceVariant,
-    outline = CoverOSDarkOutline
+    outline = CoverOSDarkOutline,
+    outlineVariant = CoverOSDarkOutline
 )
 
 // Holds the baseline light Material 3 palette pairing a cool off-white canvas with crisp white cards.
@@ -64,10 +70,16 @@ private val CoverOSLightColorScheme = lightColorScheme(
     background = CoverOSLightBackground,
     surface = CoverOSLightSurface,
     surfaceVariant = CoverOSLightSurfaceVariant,
+    surfaceContainerLowest = CoverOSLightSurface,
+    surfaceContainerLow = CoverOSLightSurface,
+    surfaceContainer = CoverOSLightSurface,
+    surfaceContainerHigh = CoverOSLightSurfaceVariant,
+    surfaceContainerHighest = CoverOSLightSurfaceVariant,
     onBackground = CoverOSLightOnBackground,
     onSurface = CoverOSLightOnSurface,
     onSurfaceVariant = CoverOSLightOnSurfaceVariant,
-    outline = CoverOSLightOutline
+    outline = CoverOSLightOutline,
+    outlineVariant = CoverOSLightOutline
 )
 
 /** Overlay panels use this token; outside the launcher theme it retains the original 16dp shape. */
@@ -147,8 +159,17 @@ fun CoverOSTheme(
 
     // Complete Material 3 color scheme with any custom user accent baked in.
     val scheme = coverAccentScheme(accentColor, useDarkTheme)
-    // Baseline One UI surface/text palette matching the dark or light choice.
-    val oneUiBaseColors = if (useDarkTheme) OneUIDarkColors else OneUILightColors
+    // Baseline One UI surface/text palette aligned with our obsidian-slate dark or cool-gray light canvas.
+    val oneUiBaseColors = if (useDarkTheme) {
+        OneUIDarkColors.copy(
+            canvasBackground = CoverOSDarkBackground,
+            cardSurface = CoverOSDarkSurface,
+            cardSurfaceVariant = CoverOSDarkSurfaceVariant,
+            accent = CoverOSPrimary
+        )
+    } else {
+        OneUILightColors
+    }
     // Updated One UI palette carrying the custom accent color so One UI widgets stay visually unified with MaterialTheme.
     val effectiveOneUiColors = if (accentColor != AccentColor.DEFAULT) {
         oneUiBaseColors.copy(accent = scheme.primary)
@@ -164,7 +185,7 @@ fun CoverOSTheme(
         LocalOneUITypography provides OneUITypography(),
         LocalCoverPanelCornerRadius provides normalizePanelCornerRadius(panelCornerRadiusDp).dp,
         LocalCoverOverlayAccent provides if (accentColor == AccentColor.DEFAULT) CoverOSPrimary else scheme.primary,
-        LocalCoverOverlayOnAccent provides if (accentColor == AccentColor.DEFAULT) Color.Black else scheme.onPrimary,
+        LocalCoverOverlayOnAccent provides if (accentColor == AccentColor.DEFAULT) CoverOSOnPrimary else scheme.onPrimary,
         LocalCoverOverlayPanelBorder provides
             if (accentColor == AccentColor.DEFAULT) null else scheme.primary.copy(alpha = 0.45f),
         LocalCoverAccentIsCustomized provides (accentColor != AccentColor.DEFAULT)

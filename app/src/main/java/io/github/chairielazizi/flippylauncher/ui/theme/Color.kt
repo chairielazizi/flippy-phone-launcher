@@ -10,27 +10,27 @@ import androidx.compose.ui.graphics.Color
 // (e.g. the dock-visibility toggle, the fast-scroll letter badge).
 // ---------------------------------------------------------------------------
 
-/** Holds the main "Galaxy" indigo accent color used for active buttons, switches, and selected items in dark mode. */
-val CoverOSPrimary = Color(0xFF7C9CFF)
+/** Holds the main flagship Sapphire Blue accent color used for active buttons, switches, and selected items in dark mode. */
+val CoverOSPrimary = Color(0xFF3B82F6)
 /** Holds the softer dark-blue container fill paired with [CoverOSPrimary] for highlighted pills and selected cards. */
-val CoverOSPrimaryContainer = Color(0xFF25305C)
+val CoverOSPrimaryContainer = Color(0xFF172554)
 /** Holds the light-blue text/icon color drawn on top of [CoverOSPrimaryContainer] so labels stay easy to read. */
-val CoverOSOnPrimaryContainer = Color(0xFFDCE4FF)
-/** Holds the deep navy ink color drawn on top of bright [CoverOSPrimary] buttons for strong contrast. */
-val CoverOSOnPrimary = Color(0xFF0E1635)
+val CoverOSOnPrimaryContainer = Color(0xFFDBEAFE)
+/** Holds crisp white ink drawn on top of [CoverOSPrimary] buttons for clean modern contrast. */
+val CoverOSOnPrimary = Color(0xFFFFFFFF)
 
-/** Holds the secondary mint-green accent reserved for rare highlights like dock-visibility toggles. */
-val CoverOSSecondary = Color(0xFF6EE7C0)
-/** Holds the deep teal background fill used behind elements styled with [CoverOSSecondary]. */
-val CoverOSSecondaryContainer = Color(0xFF16392F)
-/** Holds the dark green text/icon color drawn on top of [CoverOSSecondary] and [CoverOSSecondaryContainer]. */
-val CoverOSOnSecondary = Color(0xFF06231B)
+/** Holds the refined emerald-mint accent color (replacing harsh pastel neon mint). */
+val CoverOSSecondary = Color(0xFF10B981)
+/** Holds the deep emerald container fill used behind elements styled with [CoverOSSecondary]. */
+val CoverOSSecondaryContainer = Color(0xFF064E3B)
+/** Holds crisp white ink drawn on top of [CoverOSSecondary] buttons. */
+val CoverOSOnSecondary = Color(0xFFFFFFFF)
 /** Holds the warm amber tertiary accent used sparingly for attention badges such as the fast-scroll letter bubble. */
-val CoverOSTertiary = Color(0xFFFFB870)
+val CoverOSTertiary = Color(0xFFF59E0B)
 /** Holds the dark bronze container background paired with [CoverOSTertiary]. */
-val CoverOSTertiaryContainer = Color(0xFF4A2B0A)
-/** Holds the dark brown ink color drawn on top of [CoverOSTertiary] and [CoverOSTertiaryContainer]. */
-val CoverOSOnTertiary = Color(0xFF2A1400)
+val CoverOSTertiaryContainer = Color(0xFF451A03)
+/** Holds crisp dark ink drawn on top of [CoverOSTertiary]. */
+val CoverOSOnTertiary = Color(0xFF1F1300)
 
 // ---------------------------------------------------------------------------
 // Semantic status colors — battery/call/destructive-action indicators used
@@ -55,14 +55,14 @@ val CoverOSMediaPlaceholderGradientEnd = Color(0xFF000000)
 // the wallpaper and blur layers read as the actual surface of the screen.
 // ---------------------------------------------------------------------------
 
-/** Holds the pure-black (`#000000`) canvas color so unlit OLED pixels turn off completely and save battery. */
-val CoverOSDarkBackground = Color(0xFF000000)
-/** Holds the charcoal surface color for cards lifted one step above [CoverOSDarkBackground]. */
-val CoverOSDarkSurface = Color(0xFF111214)
-/** Holds a slightly lighter dark-gray surface for nested tracks, sliders, and secondary containers. */
-val CoverOSDarkSurfaceVariant = Color(0xFF1B1D22)
-/** Holds the subtle gray color used for thin 1dp borders and dividers between dark cards. */
-val CoverOSDarkOutline = Color(0xFF2C2E34)
+/** Holds the deep obsidian OLED canvas color. */
+val CoverOSDarkBackground = Color(0xFF090B10)
+/** Holds the elevated dark-slate card surface lifted cleanly above [CoverOSDarkBackground]. */
+val CoverOSDarkSurface = Color(0xFF141720)
+/** Holds a slightly lighter slate surface for nested tracks, sliders, and secondary containers. */
+val CoverOSDarkSurfaceVariant = Color(0xFF1E2330)
+/** Holds the subtle cool-slate color used for thin 1dp borders and dividers between dark cards. */
+val CoverOSDarkOutline = Color(0xFF2B3142)
 
 /** Holds pure white text/icon ink for content placed directly on [CoverOSDarkBackground]. */
 val CoverOSDarkOnBackground = Color(0xFFFFFFFF)

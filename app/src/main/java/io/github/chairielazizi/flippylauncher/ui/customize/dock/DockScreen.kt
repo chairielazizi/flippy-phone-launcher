@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,101 +67,207 @@ internal fun DockScreen(
     if (scan?.isFailure == true || (scan?.isSuccess == true && apps.isEmpty())) {
         Text("Installed apps are unavailable. Existing dock slots can still be reordered or cleared.")
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+
+    // Card 1: Cover Dock & Floating Pill controls
+    androidx.compose.material3.Surface(
+        shape = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.shapes.card,
+        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text("Show dock on cover screen")
-        Switch(
-            checked = settings.isDockVisible,
-            onCheckedChange = { visible -> onAction(null) { store.setDockVisible(visible) } }
-        )
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("Slot 4: All apps")
-        Switch(
-            checked = settings.dockSlotFourAllApps,
-            onCheckedChange = { enabled -> onAction(null) { store.setDockSlotFourAllApps(enabled) } }
-        )
-    }
-    if (settings.dockSlotFourAllApps) {
-        Text("Slot 4 opens the app grid. Your pinned app is saved and returns when this is turned off.")
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("Movable circular floating pill")
-        Switch(
-            checked = settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL,
-            onCheckedChange = { circular ->
-                val targetStyle = if (circular) {
-                    io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL
-                } else {
-                    io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        "Show dock on cover screen",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                    )
+                    Text(
+                        "Display quick-launch icons at the bottom of Home",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                    )
                 }
-                onAction(null) { store.setFloatingDockStyle(targetStyle) }
+                Switch(
+                    checked = settings.isDockVisible,
+                    onCheckedChange = { visible -> onAction(null) { store.setDockVisible(visible) } }
+                )
             }
-        )
-    }
-    if (settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
-        var pillSizePreview by remember(settings.circularPillSizeDp) {
-            mutableStateOf(settings.circularPillSizeDp)
-        }
-        androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Circular pill size: ${pillSizePreview.toInt()} dp",
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
-            )
-            androidx.compose.material3.Slider(
-                value = pillSizePreview,
-                onValueChange = { pillSizePreview = it },
-                onValueChangeFinished = {
-                    onAction(null) { store.setCircularPillSizeDp(pillSizePreview) }
-                },
-                valueRange = io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP..io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
-            )
-        }
-    }
-    BottomTriggerSelectorRow(
-        label = "Bottom-left swipe up",
-        selected = settings.bottomLeftTriggerAction,
-        onSelected = { action -> onAction(null) { store.setBottomLeftTriggerAction(action) } }
-    )
-    BottomTriggerSelectorRow(
-        label = "Bottom-right swipe up",
-        selected = settings.bottomRightTriggerAction,
-        onSelected = { action -> onAction(null) { store.setBottomRightTriggerAction(action) } }
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
-            Text("Default media app")
-            Text(
-                text = settings.defaultMediaPackage?.let { appsByPackage[it]?.name ?: it }
-                    ?: "Ask every time",
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            androidx.compose.material3.OutlinedButton(onClick = { pickingDefaultMediaApp = true }) {
-                Text("Choose")
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        "Slot 4: All apps",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                    )
+                    Text(
+                        if (settings.dockSlotFourAllApps) "Opens app grid (pinned app stays saved)" else "Uses your 4th pinned dock shortcut",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                    )
+                }
+                Switch(
+                    checked = settings.dockSlotFourAllApps,
+                    onCheckedChange = { enabled -> onAction(null) { store.setDockSlotFourAllApps(enabled) } }
+                )
             }
-            if (settings.defaultMediaPackage != null) {
-                androidx.compose.material3.TextButton(
-                    onClick = { onAction("Default media app cleared") { store.setDefaultMediaPackage(null) } }
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        "Movable circular floating pill",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                    )
+                    Text(
+                        "Floating Home & Quick Actions button over cover apps",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                    )
+                }
+                Switch(
+                    checked = settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL,
+                    onCheckedChange = { circular ->
+                        val targetStyle = if (circular) {
+                            io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL
+                        } else {
+                            io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
+                        }
+                        onAction(null) { store.setFloatingDockStyle(targetStyle) }
+                    }
+                )
+            }
+            if (settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+                var pillSizePreview by remember(settings.circularPillSizeDp) {
+                    mutableStateOf(settings.circularPillSizeDp)
+                }
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Clear")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Circular pill size",
+                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium,
+                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        )
+                        Text(
+                            text = "${pillSizePreview.toInt()} dp",
+                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.labelMedium,
+                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent
+                        )
+                    }
+                    io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider(
+                        value = pillSizePreview,
+                        onValueChange = {
+                            pillSizePreview = it
+                            onAction(null) { store.setCircularPillSizeDp(it) }
+                        },
+                        valueRange = io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP..io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
+                    )
+                }
+            }
+        }
+    }
+
+    // Card 2: Bottom Triggers & Default Media App
+    androidx.compose.material3.Surface(
+        shape = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.shapes.card,
+        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            BottomTriggerSelectorRow(
+                label = "Bottom-left swipe up",
+                selected = settings.bottomLeftTriggerAction,
+                onSelected = { action -> onAction(null) { store.setBottomLeftTriggerAction(action) } }
+            )
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            BottomTriggerSelectorRow(
+                label = "Bottom-right swipe up",
+                selected = settings.bottomRightTriggerAction,
+                onSelected = { action -> onAction(null) { store.setBottomRightTriggerAction(action) } }
+            )
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        "Default media app",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                    )
+                    Text(
+                        text = settings.defaultMediaPackage?.let { appsByPackage[it]?.name ?: it }
+                            ?: "Ask every time",
+                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { pickingDefaultMediaApp = true },
+                        shape = androidx.compose.foundation.shape.CircleShape
+                    ) {
+                        Text("Choose")
+                    }
+                    if (settings.defaultMediaPackage != null) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { onAction("Default media app cleared") { store.setDefaultMediaPackage(null) } }
+                        ) {
+                            Text("Clear")
+                        }
+                    }
                 }
             }
         }

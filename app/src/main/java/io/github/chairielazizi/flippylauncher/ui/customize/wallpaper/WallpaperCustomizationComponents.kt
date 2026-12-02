@@ -144,94 +144,138 @@ internal fun WallpaperCustomizationCard(
                 onCropCommit = onCropCommit,
                 modifier = Modifier.fillMaxWidth()
             )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Primary full-width CTA + neat 2-column secondary actions
+            Button(
+                enabled = !isWallpaperImportInProgress,
+                onClick = onChooseWallpaper,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
             ) {
-                Button(
-                    enabled = !isWallpaperImportInProgress,
-                    onClick = onChooseWallpaper,
-                    modifier = Modifier.coverMinimumTouchTarget()
-                ) {
-                    Text(
-                        when {
-                            isWallpaperImportInProgress -> "Importing..."
-                            wallpaperUri == null -> "Choose wallpaper"
-                            else -> "Change wallpaper"
-                        }
-                    )
-                }
+                Text(
+                    when {
+                        isWallpaperImportInProgress -> "Importing..."
+                        wallpaperUri == null -> "Choose wallpaper"
+                        else -> "Change wallpaper"
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedButton(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onOpenCropDialog,
-                    modifier = Modifier.coverMinimumTouchTarget()
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
                     Icon(Icons.Filled.Crop, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Zoom & Crop")
+                    Text("Zoom & Crop", maxLines = 1)
                 }
                 OutlinedButton(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onClearWallpaper,
-                    modifier = Modifier.coverMinimumTouchTarget()
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
-                    Text("Use pure black")
+                    Text("Pure black", maxLines = 1)
                 }
             }
-            Text("Framing", style = MaterialTheme.typography.labelLarge)
-            FlowRow(
+
+            // Clean 4-button horizontal framing strip
+            Text(
+                "Framing",
+                style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.labelMedium,
+                color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+            )
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf(WallpaperScaleMode.CROP, WallpaperScaleMode.FIT).forEach { mode ->
-                    if (wallpaperScaleMode == mode) {
-                        Button(onClick = { onScaleModeSelected(mode) }) {
-                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit")
+                    val isSelected = wallpaperScaleMode == mode
+                    if (isSelected) {
+                        Button(
+                            onClick = { onScaleModeSelected(mode) },
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
                         }
                     } else {
-                        OutlinedButton(onClick = { onScaleModeSelected(mode) }) {
-                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit")
+                        OutlinedButton(
+                            onClick = { onScaleModeSelected(mode) },
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
                         }
                     }
                 }
-                OutlinedButton(onClick = onRotate, modifier = Modifier.coverMinimumTouchTarget()) {
-                    Text("Rotate 90°")
+                OutlinedButton(
+                    onClick = onRotate,
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Rotate", maxLines = 1)
                 }
-                OutlinedButton(onClick = onResetCrop, modifier = Modifier.coverMinimumTouchTarget()) {
-                    Text("Reset")
+                OutlinedButton(
+                    onClick = onResetCrop,
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Reset", maxLines = 1)
                 }
             }
-            // Zoom factor rounded to one decimal place for the label above the zoom slider.
+
+            // Sleek One UI pill sliders for Zoom, Dim, and Blur
             val displayZoom = (zoom * 10f).roundToInt() / 10f
-            Text("Zoom: ${displayZoom}x", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Zoom", style = MaterialTheme.typography.bodySmall)
+                Text("${displayZoom}x", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider(
                 value = zoom,
-                onValueChange = onZoomPreviewChanged,
-                onValueChangeFinished = onZoomCommit,
+                onValueChange = {
+                    onZoomPreviewChanged(it)
+                    onZoomCommit()
+                },
                 valueRange = MIN_WALLPAPER_ZOOM..MAX_WALLPAPER_ZOOM
             )
-            Text("Dim: ${(dimAmount * 100f).roundToInt()}%", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Dim", style = MaterialTheme.typography.bodySmall)
+                Text("${(dimAmount * 100f).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider(
                 value = dimAmount,
-                onValueChange = onDimAmountPreviewChanged,
-                onValueChangeFinished = onDimAmountCommit,
+                onValueChange = {
+                    onDimAmountPreviewChanged(it)
+                    onDimAmountCommit()
+                },
                 valueRange = MIN_WALLPAPER_DIM_AMOUNT..MAX_WALLPAPER_DIM_AMOUNT
             )
-            Text("Blur: ${blurRadiusDp.roundToInt()} dp", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Blur", style = MaterialTheme.typography.bodySmall)
+                Text("${blurRadiusDp.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider(
                 value = blurRadiusDp,
-                onValueChange = onBlurRadiusPreviewChanged,
-                onValueChangeFinished = onBlurRadiusCommit,
+                onValueChange = {
+                    onBlurRadiusPreviewChanged(it)
+                    onBlurRadiusCommit()
+                },
                 valueRange = MIN_WALLPAPER_BLUR_RADIUS_DP..MAX_WALLPAPER_BLUR_RADIUS_DP
             )
             Text(
-                "Limits: 64 MiB; images up to 8192×8192 and 40 MP; GIF/video up to 2048×2048 and 4.19 MP. Animation: 10 seconds, 30 fps, 300 frames. Videos: MP4 or WebM with H.264/AVC, HEVC, or VP9.",
+                "Supports PNG, JPG, GIF & MP4/WebM (up to 64 MiB). Animations pause automatically when hidden or screen is off.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text("Animated wallpapers pause when hidden or the screen is off. Battery saver shows a still poster.")
         }
     }
 }

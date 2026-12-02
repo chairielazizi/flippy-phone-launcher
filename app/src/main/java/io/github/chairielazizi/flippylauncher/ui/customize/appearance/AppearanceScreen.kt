@@ -1,49 +1,57 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.appearance
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.RoundedCorner
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chairielazizi.flippylauncher.datastore.AccentColor
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
 import io.github.chairielazizi.flippylauncher.datastore.MAX_PANEL_CORNER_RADIUS_DP
 import io.github.chairielazizi.flippylauncher.datastore.MIN_PANEL_CORNER_RADIUS_DP
-import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
-import io.github.chairielazizi.flippylauncher.ui.theme.coverAccentScheme
-import androidx.compose.foundation.isSystemInDarkTheme
 import io.github.chairielazizi.flippylauncher.datastore.ThemePreference
+import io.github.chairielazizi.flippylauncher.ui.theme.coverAccentScheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider
 import kotlin.math.roundToInt
 
 /**
  * Appearance customization category screen backed by [LauncherSettingsStore].
  *
- * Exposes controls for theme mode ([ThemePreference]), cover UI [AccentColor] swatches, and
- * overlay panel corner radius with a live rounded-box preview.
+ * Exposes controls for theme mode ([ThemePreference]), cover UI [AccentColor] swatches,
+ * overlay panel corner radius with a live mini cover-card preview, and Shizuku cover DPI scaling.
  */
 @Composable
 internal fun AppearanceScreen(
@@ -51,57 +59,148 @@ internal fun AppearanceScreen(
     settings: LauncherSettings,
     onAction: (String?, suspend () -> Unit) -> Unit
 ) {
-    // Resolve the effective dark-mode state so accent color swatches preview the active theme variant.
     val dark = when (settings.themePreference) {
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
         ThemePreference.DARK -> true
         ThemePreference.LIGHT -> false
     }
-    // Keep a local slider state synced to DataStore so corner-radius dragging stays responsive.
-    var previewRadius by remember(settings.panelCornerRadiusDp) { mutableFloatStateOf(settings.panelCornerRadiusDp) }
+    var previewRadius by remember(settings.panelCornerRadiusDp) {
+        mutableFloatStateOf(settings.panelCornerRadiusDp)
+    }
+
     AppearanceCustomizationCard(
         themePreference = settings.themePreference,
         onThemePreferenceSelected = { choice -> onAction(null) { store.setThemePreference(choice) } },
         useSegmentedButtons = true
     )
-    Card(shape = RoundedCornerShape(LocalCoverPanelCornerRadius.current)) {
+
+    Surface(
+        shape = OneUITheme.shapes.card,
+        color = OneUITheme.colors.cardSurface,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Accent color", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Accent & Panel Style",
+                    style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OneUITheme.colors.textPrimary
+                )
+                Text(
+                    text = "Choose your highlight color and cover card roundness",
+                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AccentColor.entries.forEach { accent ->
-                    // Marks the currently saved accent swatch so we draw a thicker highlight border around it.
                     val selected = settings.accentColor == accent
-                    // Shared rounded-square geometry used for both the color fill and selection border.
-                    val shape = RoundedCornerShape(12.dp)
+                    val swatchColor = coverAccentScheme(accent, dark).primary
                     Box(
-                        Modifier.size(48.dp)
-                            .background(coverAccentScheme(accent, dark).primary, shape)
-                            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, shape)
-                            // Expose swatch name and selection state to accessibility services and Compose UI tests.
-                            .semantics { contentDescription = "${accent.name.lowercase()} accent"; this.selected = selected }
-                            .clickable { onAction(null) { store.setAccentColor(accent) } }
-                    )
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(swatchColor)
+                            .border(
+                                width = if (selected) 2.5.dp else 1.dp,
+                                color = if (selected) OneUITheme.colors.textPrimary else Color.Transparent,
+                                shape = CircleShape
+                            )
+                            .semantics {
+                                contentDescription = "${accent.name.lowercase()} accent"
+                                this.selected = selected
+                            }
+                            .clickable { onAction(null) { store.setAccentColor(accent) } },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                 }
             }
-            Text("Overlay panel corners: ${previewRadius.roundToInt()} dp")
-            OneUIPillSlider(
-                value = previewRadius,
-                onValueChange = {
-                    previewRadius = it
-                    onAction(null) { store.setPanelCornerRadiusDp(it) }
-                },
-                leadingIcon = Icons.Filled.RoundedCorner,
-                valueRange = MIN_PANEL_CORNER_RADIUS_DP..MAX_PANEL_CORNER_RADIUS_DP
-            )
-            Text("Panel preview", style = MaterialTheme.typography.labelMedium)
-            Box(
-                Modifier.size(width = 160.dp, height = 68.dp)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(previewRadius.dp))
-            )
-            CoverDisplayDensitySection()
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Overlay panel corners",
+                        style = OneUITheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = OneUITheme.colors.textPrimary
+                    )
+                    Text(
+                        text = "${previewRadius.roundToInt()} dp",
+                        style = OneUITheme.typography.labelMedium,
+                        color = OneUITheme.colors.accent
+                    )
+                }
+
+                OneUIPillSlider(
+                    value = previewRadius,
+                    onValueChange = {
+                        previewRadius = it
+                        onAction(null) { store.setPanelCornerRadiusDp(it) }
+                    },
+                    leadingIcon = Icons.Filled.RoundedCorner,
+                    valueRange = MIN_PANEL_CORNER_RADIUS_DP..MAX_PANEL_CORNER_RADIUS_DP
+                )
+            }
+
+            // Realistic mini cover-panel preview reflecting live corner radius & accent
+            Surface(
+                shape = RoundedCornerShape(previewRadius.dp),
+                color = OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, OneUITheme.colors.accent.copy(alpha = 0.38f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape((previewRadius * 0.45f).coerceIn(6f, 14f).dp))
+                            .background(OneUITheme.colors.accent.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Widgets,
+                            contentDescription = null,
+                            tint = OneUITheme.colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "Cover Panel Preview",
+                            style = OneUITheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = OneUITheme.colors.textPrimary
+                        )
+                        Text(
+                            text = "Corner radius: ${previewRadius.roundToInt()} dp",
+                            fontSize = 11.sp,
+                            color = OneUITheme.colors.textSecondary
+                        )
+                    }
+                }
+            }
         }
     }
+
+    CoverDisplayDensitySection()
 }

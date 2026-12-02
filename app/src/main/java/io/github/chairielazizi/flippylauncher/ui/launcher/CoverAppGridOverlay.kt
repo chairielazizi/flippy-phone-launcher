@@ -552,7 +552,9 @@ private fun InteractiveSection(
     fun handleOpenIdleMediaApp() {
         val configuredPkg = defaultMediaPackage
         if (!configuredPkg.isNullOrBlank()) {
-            CoverNotificationListenerService.launchNotificationSourceApp(context, configuredPkg)
+            val targetApp = allApps.firstOrNull { it.packageName == configuredPkg }
+                ?: AppModel(name = configuredPkg, packageName = configuredPkg)
+            onAppSelected(targetApp)
         } else {
             isMediaAppPickerVisible = true
         }
@@ -844,7 +846,7 @@ private fun InteractiveSection(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(CoverSearchUiTestTags.OVERLAY_PAGER),
-                    userScrollEnabled = !isWidgetTileVisible && !isQuickSettingsVisible && !isNotificationsSheetVisible && !isRecentsVisible,
+                    userScrollEnabled = !isWidgetTileVisible && !isQuickSettingsVisible && !isNotificationsSheetVisible && !isRecentsVisible && !isMediaAppPickerVisible,
                     pageSpacing = 10.dp,
                     beyondViewportPageCount = 0
                 ) { pageIndex ->
