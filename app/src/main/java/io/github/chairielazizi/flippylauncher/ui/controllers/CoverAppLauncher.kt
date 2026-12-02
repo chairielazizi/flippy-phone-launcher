@@ -275,12 +275,16 @@ object CoverAppLauncher {
             return false
         }
 
-        // Use standard Android launcher flags so existing app tasks (e.g. Brave / Chrome tabs)
-        // are brought to the cover display cleanly instead of spawning duplicate multi-window
-        // instances with tablet/desktop UI.
+        // Apply display-isolated task flags:
+        // - FLAG_ACTIVITY_NEW_TASK is required when launching from non-activity contexts.
+        // - FLAG_ACTIVITY_MULTIPLE_TASK ensures apps already open on Display 0 (inner screen,
+        //   e.g. YouTube/Spotify) still launch onto Display 1 (cover screen) instead of silently
+        //   resuming behind the folded inner display.
+        // - FLAG_ACTIVITY_CLEAR_TOP brings the target activity cleanly to the front.
         launchIntent.addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
         )
 
         // Final numeric display ID (cover display or fallback) passed to ActivityOptions.
