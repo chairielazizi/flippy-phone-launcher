@@ -290,6 +290,26 @@ class CoverAppLauncherTest {
         }
     }
 
+    @Test
+    fun `launchPackageOnDisplay falls back to flag 0 when MATCH_DEFAULT_ONLY returns null`() {
+        val launchIntent = mockk<Intent>()
+        val launchExecutor = RecordingLaunchExecutor()
+        every { packageManager.getLaunchIntentForPackage(PACKAGE_NAME) } returns launchIntent
+        every { launchIntent.resolveActivityInfo(packageManager, PackageManager.MATCH_DEFAULT_ONLY) } returns null
+        every { launchIntent.resolveActivityInfo(packageManager, 0) } returns createActivityInfo(enabled = true, exported = true)
+        every { launchIntent.addFlags(any()) } returns launchIntent
+
+        val launched = CoverAppLauncher.launchPackageOnDisplay(
+            context = context,
+            packageName = PACKAGE_NAME,
+            displayId = EXPLICIT_DISPLAY_ID,
+            activityLaunchExecutor = launchExecutor
+        )
+
+        assertTrue(launched)
+        assertEquals(EXPLICIT_DISPLAY_ID, launchExecutor.lastLaunchDisplayId)
+    }
+
     private fun stubLaunchableActivity(
         launchIntent: Intent,
         activityInfo: ActivityInfo = createActivityInfo(enabled = true, exported = true)

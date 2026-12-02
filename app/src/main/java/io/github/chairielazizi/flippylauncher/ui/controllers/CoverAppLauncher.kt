@@ -330,7 +330,13 @@ object CoverAppLauncher {
         return defaultDisplay?.displayId ?: Display.DEFAULT_DISPLAY
     }
 
-    /** Resolves target [android.content.pm.ActivityInfo] under `MATCH_DEFAULT_ONLY` visibility rules. */
+    /**
+     * Resolves target [android.content.pm.ActivityInfo] for an explicit launcher intent.
+     *
+     * Tries `MATCH_DEFAULT_ONLY` first and falls back to flag `0` because many launcher
+     * activities and `<activity-alias>` entries (including popular media apps) declare
+     * `CATEGORY_LAUNCHER` without `CATEGORY_DEFAULT`.
+     */
     private fun resolveLaunchActivityInfo(
         context: Context,
         packageName: String,
@@ -338,6 +344,7 @@ object CoverAppLauncher {
     ): android.content.pm.ActivityInfo? {
         return runCatching {
             launchIntent.resolveActivityInfo(context.packageManager, PackageManager.MATCH_DEFAULT_ONLY)
+                ?: launchIntent.resolveActivityInfo(context.packageManager, 0)
         }.onFailure { error ->
             logWarning("ResolveActivityInfo failed for $packageName: ${error.message}")
         }.getOrNull()
