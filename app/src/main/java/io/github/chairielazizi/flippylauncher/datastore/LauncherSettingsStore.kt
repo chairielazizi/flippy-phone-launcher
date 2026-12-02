@@ -216,6 +216,8 @@ private object LauncherPreferencesKeys {
 	// Bottom-edge trigger zone actions (left zone & right/center zone).
 	val bottomLeftTriggerAction = stringPreferencesKey("bottom_left_trigger_action")
 	val bottomRightTriggerAction = stringPreferencesKey("bottom_right_trigger_action")
+	// Optional default media app package launched when no active media session is playing (`null` = prompt).
+	val defaultMediaPackage = stringPreferencesKey("default_media_package")
 	// Individual DataStore keys (`dock_slot_0`..`dock_slot_3`) storing pinned dock package names.
 	val dockSlots: List<Preferences.Key<String>> = List(COVER_DOCK_SLOT_COUNT) { slot ->
 		stringPreferencesKey("dock_slot_$slot")
@@ -349,7 +351,9 @@ data class LauncherSettings(
 	val quickSettingsTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES,
 	// Configurable bottom-edge swipe-up trigger zones (left side & right/center side).
 	val bottomLeftTriggerAction: BottomBarAction = BottomBarAction.RECENTS,
-	val bottomRightTriggerAction: BottomBarAction = BottomBarAction.SAMSUNG_WALLET
+	val bottomRightTriggerAction: BottomBarAction = BottomBarAction.SAMSUNG_WALLET,
+	// Default media app launched from idle cover media widgets/pages (`null` = show picker popup).
+	val defaultMediaPackage: String? = null
 ) {
 	/** Resolves the effective [CoverAppKeyboardStrategy] for [packageName], falling back to [defaultCoverAppKeyboardStrategy]. */
 	fun resolveCoverAppKeyboardStrategy(packageName: String): CoverAppKeyboardStrategy =
@@ -612,7 +616,10 @@ class LauncherSettingsStore(
 						?: BottomBarAction.RECENTS,
 					bottomRightTriggerAction = preferences[LauncherPreferencesKeys.bottomRightTriggerAction]
 						?.let { value -> BottomBarAction.entries.firstOrNull { it.name == value } }
-						?: BottomBarAction.SAMSUNG_WALLET
+						?: BottomBarAction.SAMSUNG_WALLET,
+					defaultMediaPackage = preferences[LauncherPreferencesKeys.defaultMediaPackage]
+						?.trim()
+						?.takeIf { it.isNotEmpty() }
 				)
 		}.getOrElse { error ->
 			Log.w(SETTINGS_STORE_LOG_TAG, "Failed to map settings. Falling back to defaults.", error)
@@ -754,6 +761,20 @@ class LauncherSettingsStore(
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences[LauncherPreferencesKeys.bottomRightTriggerAction] = action.name
+			}
+		}
+	}
+
+	/** Persists the default media app package (`null` prompts the user on the cover screen). */
+	suspend fun setDefaultMediaPackage(packageName: String?) {
+		val normalized = packageName?.trim()?.takeIf { it.isNotEmpty() }
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				if (normalized == null) {
+					preferences.remove(LauncherPreferencesKeys.defaultMediaPackage)
+				} else {
+					preferences[LauncherPreferencesKeys.defaultMediaPackage] = normalized
+				}
 			}
 		}
 	}

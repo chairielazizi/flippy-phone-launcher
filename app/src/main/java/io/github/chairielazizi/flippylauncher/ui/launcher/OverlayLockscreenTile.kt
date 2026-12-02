@@ -93,7 +93,8 @@ internal fun LockAndDockTile(
     onAppSelected: (AppModel) -> Unit,
     onOpenSearch: () -> Unit,
     onRequestUnlock: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenIdleMediaApp: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     // Pick the most recent active media session to drive both the compact card and expanded panel.
@@ -191,7 +192,14 @@ internal fun LockAndDockTile(
                 CompactNowPlayingCard(
                     mediaNotification = mediaNotification,
                     onOpenExpanded = { showExpandedMedia = true },
-                    onOpenMediaApp = { openMediaApplicationFromOverlay(context, notifications) },
+                    onOpenMediaApp = {
+                        if (onOpenIdleMediaApp != null) {
+                            onOpenIdleMediaApp()
+                            true
+                        } else {
+                            openMediaApplicationFromOverlay(context, notifications)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(0.9f)
                 )
                 if (isDockVisible) {

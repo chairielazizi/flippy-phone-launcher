@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ internal fun DockScreen(
     var preview by remember(editorSlots) { mutableStateOf(editorSlots) }
     // Zero-based index of the dock slot currently open in DockAppPickerDialog, or null when closed.
     var activeSlot by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pickingDefaultMediaApp by rememberSaveable { mutableStateOf(false) }
 
     if (scan?.isFailure == true || (scan?.isSuccess == true && apps.isEmpty())) {
         Text("Installed apps are unavailable. Existing dock slots can still be reordered or cleared.")
@@ -136,6 +138,33 @@ internal fun DockScreen(
         selected = settings.bottomRightTriggerAction,
         onSelected = { action -> onAction(null) { store.setBottomRightTriggerAction(action) } }
     )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+            Text("Default media app")
+            Text(
+                text = settings.defaultMediaPackage?.let { appsByPackage[it]?.name ?: it }
+                    ?: "Ask every time",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = { pickingDefaultMediaApp = true }) {
+                Text("Choose")
+            }
+            if (settings.defaultMediaPackage != null) {
+                androidx.compose.material3.TextButton(
+                    onClick = { onAction("Default media app cleared") { store.setDefaultMediaPackage(null) } }
+                ) {
+                    Text("Clear")
+                }
+            }
+        }
+    }
     // Local Compose context used for fallback PackageManager icon lookups.
     val dockContext = androidx.compose.ui.platform.LocalContext.current
     DockCustomizationCard(
@@ -169,6 +198,18 @@ internal fun DockScreen(
                     onAction(null) { store.setDockPackages(updated) }
                 }
                 activeSlot = null
+            }
+        )
+    }
+    if (pickingDefaultMediaApp) {
+        DockAppPickerDialog(
+            apps = apps,
+            onDismiss = { pickingDefaultMediaApp = false },
+            onAppSelected = { app ->
+                onAction("Default media app: ${app.name}") {
+                    store.setDefaultMediaPackage(app.packageName)
+                }
+                pickingDefaultMediaApp = false
             }
         )
     }

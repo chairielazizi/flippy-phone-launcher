@@ -224,7 +224,21 @@ class CoverNotificationListenerService : NotificationListenerService() {
         fun clearAllNotificationsFromOverlay(): Boolean {
             val service = activeService ?: return false
             return runCatching {
-                service.cancelAllNotifications()
+                val clearableKeys = runCatching {
+                    service.activeNotifications
+                        ?.filter { it.isClearable && !it.isOngoing }
+                        ?.map { it.key }
+                        .orEmpty()
+                }.getOrDefault(emptyList())
+
+                clearableKeys.forEach { key ->
+                    runCatching { service.cancelNotification(key) }
+                }
+                runCatching { service.cancelAllNotifications() }
+
+                // Immediately drop cleared items from the overlay StateFlow so UI responds instantly.
+                val remaining = activeNotificationModels.value.filter { it.isOngoing || !it.isClearable }
+                activeNotificationModels.value = remaining
                 true
             }.getOrElse { error ->
                 Log.w(NOTIFICATION_LOG_TAG, "Clear all failed error=${error.message}")

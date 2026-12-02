@@ -208,7 +208,8 @@ fun CoverAppGridOverlay(
     bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
         io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.RECENTS,
     bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
-        io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.SAMSUNG_WALLET
+        io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.SAMSUNG_WALLET,
+    defaultMediaPackage: String? = null
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -439,6 +440,7 @@ fun CoverAppGridOverlay(
                         homeNavigationSignal = homeNavigationSignal,
                         bottomLeftTriggerAction = bottomLeftTriggerAction,
                         bottomRightTriggerAction = bottomRightTriggerAction,
+                        defaultMediaPackage = defaultMediaPackage,
                         isAppGridPage = isAppGridPage,
                         customAppCategories = customAppCategories,
                         selectedCategoryId = selectedCategory?.id,
@@ -507,6 +509,7 @@ private fun InteractiveSection(
     homeNavigationSignal: Long,
     bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
     bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
+    defaultMediaPackage: String?,
     isAppGridPage: Boolean,
     customAppCategories: List<io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory>,
     selectedCategoryId: String?,
@@ -544,12 +547,23 @@ private fun InteractiveSection(
     var isWidgetTileVisible by remember { mutableStateOf(false) }
     var isQuickSettingsVisible by remember { mutableStateOf(false) }
     var isNotificationsSheetVisible by remember { mutableStateOf(false) }
+    var isMediaAppPickerVisible by remember { mutableStateOf(false) }
+
+    fun handleOpenIdleMediaApp() {
+        val configuredPkg = defaultMediaPackage
+        if (!configuredPkg.isNullOrBlank()) {
+            CoverNotificationListenerService.launchNotificationSourceApp(context, configuredPkg)
+        } else {
+            isMediaAppPickerVisible = true
+        }
+    }
 
     LaunchedEffect(homeNavigationSignal) {
         if (homeNavigationSignal > 0L) {
             isWidgetTileVisible = false
             isQuickSettingsVisible = false
             isNotificationsSheetVisible = false
+            isMediaAppPickerVisible = false
             onDismissRecents()
             pagerState.animateScrollToPage(LOCK_PAGER_PAGE_INDEX)
         }
@@ -840,7 +854,7 @@ private fun InteractiveSection(
                                 CoverMediaControlPageTile(
                                     notifications = notifications,
                                     hazeState = hazeState,
-                                    onOpenMediaApp = { dismissSearchInput() },
+                                    onOpenMediaApp = { handleOpenIdleMediaApp() },
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -956,6 +970,7 @@ private fun InteractiveSection(
                                             dismissSearchInput()
                                             onRequestUnlock()
                                         },
+                                        onOpenIdleMediaApp = { handleOpenIdleMediaApp() },
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
@@ -1143,6 +1158,25 @@ private fun InteractiveSection(
                     )
                 }
 
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isMediaAppPickerVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    CoverMediaAppPickerOverlay(
+                        allApps = allApps,
+                        hazeState = hazeState,
+                        onAppSelected = { app ->
+                            isMediaAppPickerVisible = false
+                            dismissSearchInput()
+                            onAppSelected(app)
+                        },
+                        onDismiss = { isMediaAppPickerVisible = false },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 GridPageLetterTooltip(
                     letter = hintedGridLetter,
                     visible = !isWidgetTileVisible && !isQuickSettingsVisible && !isRecentsVisible && showPageLetterTooltip && hintedGridLetter != null,
@@ -1163,14 +1197,14 @@ private fun InteractiveSection(
                                 pagerState.animateScrollToPage(FIRST_APP_GRID_PAGE_INDEX)
                             }
                         },
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        modifier = Modifier.padding(top = 1.dp, bottom = 0.dp)
                     )
                 }
                 if (!isRecentsVisible) {
                     PageIndicator(
                         pagerState = pagerState,
                         pageCount = totalPageCount,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = if (isDeviceLocked) 32.dp else 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = if (isDeviceLocked) 32.dp else 2.dp),
                         onScrubActiveChanged = { active -> isIndicatorScrubbing = active }
                     )
                 }

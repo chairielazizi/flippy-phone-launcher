@@ -662,6 +662,7 @@ class CoverAccessibilityService : AccessibilityService() {
                     homeNavigationSignal = homeNavigationSignal,
                     bottomLeftTriggerAction = launcherSettings.bottomLeftTriggerAction,
                     bottomRightTriggerAction = launcherSettings.bottomRightTriggerAction,
+                    defaultMediaPackage = launcherSettings.defaultMediaPackage,
                     onKeyboardStrategyChanged = { nextStrategy ->
                         overlayScope.launch {
                             runCatching {

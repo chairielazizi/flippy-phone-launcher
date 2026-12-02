@@ -272,7 +272,7 @@ internal fun NotificationsPanelTile(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "Clear",
+                            text = "Clear all",
                             style = CoverOneUIType.chipLabel,
                             color = Color.White
                         )
@@ -333,7 +333,7 @@ internal fun NotificationsPanelTile(
                     contentPadding = coverScreenContentPadding(horizontal = 2.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-            if (notifications.any { it.isClearable }) {
+            if (onDismissPanel == null && notifications.any { it.isClearable }) {
                 item(key = "clear_all") {
                     NotificationClearAllButton(
                         enabled = true,

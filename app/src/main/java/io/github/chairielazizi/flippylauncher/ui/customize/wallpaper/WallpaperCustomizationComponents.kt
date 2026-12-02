@@ -264,13 +264,19 @@ private fun WallpaperPreviewCard(
     val context = LocalContext.current
     // Window width in pixels used as a bounded target size when decoding preview thumbnails.
     val fallbackWidth = LocalWindowInfo.current.containerSize.width.coerceAtLeast(1)
-    // Derive the preview frame aspect ratio from the secondary cover display's physical mode.
+    // Derive the preview frame aspect ratio from the physical secondary cover display.
+    // While the phone is unfolded, Samsung may turn off/hide Display 1 so getCoverDisplay()
+    // returns null — in that case, fall back to the standard Galaxy Z Flip cover screen ratio
+    // (720x748 ≈ 0.96:1) instead of the tall inner phone display.
     val coverAspectRatio = remember(context) {
-        val display = CoverDisplayHelper(context).getCoverDisplay() ?: context.display
-        val mode = display.mode
-        if (mode.physicalWidth > 0 && mode.physicalHeight > 0)
-            mode.physicalWidth.toFloat() / mode.physicalHeight
-        else 9f / 19f
+        val coverDisplay = CoverDisplayHelper(context).getCoverDisplay()
+            ?.takeIf { it.displayId != android.view.Display.DEFAULT_DISPLAY }
+        val mode = coverDisplay?.mode
+        if (mode != null && mode.physicalWidth > 0 && mode.physicalHeight > 0) {
+            (mode.physicalWidth.toFloat() / mode.physicalHeight.toFloat()).coerceIn(0.75f, 1.35f)
+        } else {
+            720f / 748f
+        }
     }
     // Pixel width and proportional height used to decode a right-sized preview bitmap off the main thread.
     val availableWidth = fallbackWidth

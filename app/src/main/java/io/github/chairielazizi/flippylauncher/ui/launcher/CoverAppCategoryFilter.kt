@@ -115,7 +115,7 @@ internal fun CoverCategoryFilterBar(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -143,7 +143,7 @@ internal fun CoverCategoryFilterBar(
         }
         Text(
             text = activeLabel,
-            color = Color.White.copy(alpha = 0.88f),
+            color = Color.White.copy(alpha = 0.85f),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -165,7 +165,7 @@ private fun CategoryIconButton(
 
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(28.dp)
             .clip(CircleShape)
             .background(bgColor)
             .border(1.dp, borderColor, CircleShape)
@@ -176,7 +176,7 @@ private fun CategoryIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tintColor,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }

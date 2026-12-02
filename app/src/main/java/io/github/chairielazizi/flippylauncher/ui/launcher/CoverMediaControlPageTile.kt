@@ -112,10 +112,7 @@ internal fun CoverMediaControlPageTile(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
-                    onClick = {
-                        onOpenMediaApp()
-                        openMediaApplicationFromOverlay(context, notifications)
-                    }
+                    onClick = { onOpenMediaApp() }
                 ) {
                     Text("Open music app")
                 }
