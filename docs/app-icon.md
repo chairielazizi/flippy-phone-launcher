@@ -1,12 +1,12 @@
 # App Icon
 
-Launcher icon assets in `app/src/main/res/` are generated using `tools/generate_app_icon.py` (with unit tests in `tools/test_generate_app_icon.py`).
+**Flippy Phone Launcher** uses the **Folding Origami Windmill** spinner icon on a warm cream backdrop (`#FBEDD0`):
 
-> **Note**: The legacy upstream `assets/coveros-icon.jpeg` artwork was removed while designing a new original icon for **Flippy Phone Launcher**. When the new icon artwork is ready, place it in `assets/`, update `SOURCE` in `tools/generate_app_icon.py`, and run:
+- **Master artwork (512×512)**: [`docs/assets/flippy-logo.png`](assets/flippy-logo.png)
+- **Fastlane / F-Droid store icon (512×512)**: [`fastlane/metadata/android/en-US/images/icon.png`](../fastlane/metadata/android/en-US/images/icon.png)
+- **Adaptive foreground**: [`app/src/main/res/drawable-xxxhdpi/ic_launcher_artwork.png`](../app/src/main/res/drawable-xxxhdpi/ic_launcher_artwork.png)
+- **Adaptive background**: [`app/src/main/res/drawable/ic_launcher_background.xml`](../app/src/main/res/drawable/ic_launcher_background.xml) (`#FBEDD0`)
+- **Legacy launcher densities**: `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher{,_round}.png`
+- **Vector fallback**: [`app/src/main/res/drawable/ic_launcher_fallback.xml`](../app/src/main/res/drawable/ic_launcher_fallback.xml)
 
-```sh
-python3 tools/generate_app_icon.py
-python3 tools/test_generate_app_icon.py
-```
-
-`drawable/ic_launcher_fallback.xml` retains the vector fallback design. Check any updated icon on circular, rounded-square, and themed launcher masks on a device.
+When updating the icon, regenerate all legacy densities (`mdpi` through `xxxhdpi`), update `ic_launcher_artwork.png` with safe adaptive-mask padding, and keep `docs/assets/flippy-logo.png` and `fastlane/metadata/android/en-US/images/icon.png` in sync. Check the icon on circular, squircle, rounded-square, and themed launcher masks on a device.

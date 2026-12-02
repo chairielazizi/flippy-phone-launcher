@@ -42,6 +42,11 @@ android {
             }
         }
     }
+    dependenciesInfo {
+        // Strip Google's encrypted dependency metadata block for F-Droid & reproducible builds.
+        includeInApk = false
+        includeInBundle = false
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.0-beta.2 to build and publish a signed APK.
+# Push a tag like v1.0.0 to test, build, verify, and publish a signed reproducible APK.
 on:
   push:
     tags:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release, for example v1.0.0-beta.2"
+        description: "Existing tag to release, for example v1.0.0"
         required: true
 
 permissions:
@@ -46,6 +46,11 @@ jobs:
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
+      - name: Run unit tests before releasing
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest :keyboard-floris:testDebugUnitTest --no-daemon
+
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -63,25 +68,40 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "CoverScreenOS-${VERSION}.apk"
+          ./gradlew :app:assembleRelease --no-daemon
+          APK="FlippyPhoneLauncher-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          sha256sum "$APK" > "${APK}.sha256"
+          cat "${APK}.sha256"
+
+      - name: Verify APK signature and FOSS reproducibility metadata
+        run: |
+          APK="FlippyPhoneLauncher-${VERSION}.apk"
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK"
+          fi
+          if unzip -l "$APK" | grep -q "DEPENDENCY_INFO_BLOCK"; then
+            echo "Unexpected Google DEPENDENCY_INFO_BLOCK found in release APK."
+            exit 1
+          fi
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="CoverScreenOS-${VERSION}.apk"
+          APK="FlippyPhoneLauncher-${VERSION}.apk"
+          SHA="${APK}.sha256"
           FLAGS=""
           case "$VERSION" in *-*) FLAGS="--prerelease" ;; esac
 
           # Reuse the release if it exists, so re-runs never create a duplicate.
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "$APK" "$SHA" --clobber
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "$APK" "$SHA" \
               --verify-tag \
-              --title "Cover Screen OS $VERSION" \
+              --title "Flippy Phone Launcher $VERSION" \
               --generate-notes \
               $FLAGS
           fi

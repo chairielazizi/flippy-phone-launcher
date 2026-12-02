@@ -29,11 +29,11 @@
   - Per-display Cover DPI scaling (`wm density <dpi> -d <coverDisplayId>`) and One UI 9 cover brightness sync
 
 ## Phase 3 — Release & F-Droid / Obtainium Distribution
-- [ ] Design & generate new Flippy Phone Launcher app icon (`tools/generate_app_icon.py`)
-- [ ] Add `fastlane/metadata/android/en-US/` (title, descriptions, screenshots, changelog)
-- [ ] Configure reproducible release signing in `.github/workflows/release.yml`
-- [ ] Publish first GitHub Release (`v1.0.0`) for Obtainium
-- [ ] Audit dependencies & submit recipe for F-Droid / Droid-ify
+- [x] Design & generate new Flippy Phone Launcher app icon (Folding Origami Windmill logo across adaptive/mipmap icons, README, and Fastlane)
+- [x] Add `fastlane/metadata/android/en-US/` (title, descriptions, store icon, changelog; add Z Flip 5 cover screenshots before F-Droid submission)
+- [x] Configure reproducible release signing in `.github/workflows/release.yml` & strip `dependenciesInfo` in `app/build.gradle.kts`
+- [x] Audit dependencies for 100% FOSS compliance & prepare F-Droid / Obtainium recipe (`docs/RELEASE.md`)
+- [ ] Configure GitHub signing secrets & publish first GitHub Release (`v1.0.0`) for Obtainium and F-Droid MR
 
 ## Phase 4 — Future Enhancements (Post-v1)
 - [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts

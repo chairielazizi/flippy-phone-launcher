@@ -1,0 +1,6 @@
+Initial Flippy Phone Launcher release for Samsung Galaxy Z Flip (Android 14+):
+- Cover Home, Widgets, Media, and 4x3 App Grid with custom icon categories
+- One UI Notifications & customizable Quick Settings shades with cover brightness control
+- Built-in QWERTY/T9 cover keyboard, instant app search, and unified Recent Apps
+- Floating cover pill, Z Flip 5 hardware-aware bottom triggers, and screen mirroring
+- Optional Shizuku cover DPI presets and Galaxy Studio companion app

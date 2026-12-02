@@ -1,0 +1,15 @@
+Flippy Phone Launcher transforms the outer Flex Window of Samsung Galaxy Z Flip smartphones (Android 14+, minSdk 34) into a fast, One UI-inspired launcher environment — 100% open source, offline, and free of ads or trackers.
+
+Key features:
+* Cover Home & Lock Surface: Live clock, date, battery status, compact media widget, and a customizable 4-slot dock (with optional Slot 4 All Apps shortcut).
+* App Grid & Custom Categories: 4x3 paginated All Apps drawer with alphabetical scrub bar, plus custom icon categories that scroll vertically for one-handed browsing.
+* Instant Cover Search & Built-in Keyboard: Search installed apps on the cover screen with an integrated QWERTY/T9/Glide cover keyboard and voice search, or fall back per app to the system IME.
+* One UI Corner Shades: Swipe down from the upper-left for Notifications (with Clear All and source app launch) and upper-right for customizable drag-and-drop Quick Settings and cover brightness control.
+* Live Media Controls & Idle Media Picker: Automatic playback metadata, album art, seek bar, transport controls, and quick launch into your preferred media app.
+* Floating Pill & Z Flip 5 Bottom Triggers: Movable circular floating pill or right-edge handle for Home, Back, Recents, and Quick Actions, plus configurable swipe-up triggers positioned clear of the dual camera lenses.
+* Unified Recent Apps: Keeps recent apps synchronized between the inner display and the outer cover screen.
+* Optional Shizuku Cover DPI Scaling: Adjust cover display DPI (Phone UI 360, Compact 320, Large 400, or custom 180-480) directly on-device without a PC.
+* Screen Mirroring & Widgets: Mirror inner-screen apps onto the cover display via MediaProjection and host Android AppWidgets on the cover widget page.
+* Privacy-First: Requires zero INTERNET permission, contains no proprietary Google Play Services or analytics SDKs, and stores all settings locally on-device.
+
+Note: Requires Accessibility Service, Notification Access, and Battery Optimization exemption to host the cover display overlay reliably.
