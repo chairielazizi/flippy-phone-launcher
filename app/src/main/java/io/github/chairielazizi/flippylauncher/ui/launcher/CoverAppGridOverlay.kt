@@ -156,6 +156,18 @@ internal fun resolveAccessiblePageCount(isDeviceLocked: Boolean, totalPageCount:
 }
 
 /**
+ * Resolves the pager index to snap to after switching custom app categories on the cover app grid.
+ *
+ * Always targets [FIRST_APP_GRID_PAGE_INDEX] when unlocked so shrinking from multi-page "All apps"
+ * to a single-page custom category stays on the app grid rather than overshooting onto the widget
+ * page, while clamping safely if [accessiblePageCount] is restricted (e.g. while locked).
+ */
+internal fun resolveCategorySelectionTargetPage(accessiblePageCount: Int): Int {
+    val maxPageIndex = (accessiblePageCount - 1).coerceAtLeast(0)
+    return FIRST_APP_GRID_PAGE_INDEX.coerceAtMost(maxPageIndex)
+}
+
+/**
  * Root Compose overlay for the cover screen launcher, hosted inside the secondary-display
  * accessibility window.
  *
@@ -274,6 +286,8 @@ fun CoverAppGridOverlay(
     var searchQuery by remember { mutableStateOf("") }
     // Active custom category filter ID on the cover app grid (`null` = All apps).
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
+    // Monotonic version bumped on every user tap in CoverCategoryFilterBar (including re-tapping "All apps").
+    var categorySelectionVersion by remember { mutableIntStateOf(0) }
     val selectedCategory = remember(customAppCategories, selectedCategoryId) {
         customAppCategories.firstOrNull { it.id == selectedCategoryId }
     }
@@ -326,6 +340,17 @@ fun CoverAppGridOverlay(
         initialPage = LOCK_PAGER_PAGE_INDEX,
         pageCount = { accessiblePageCount }
     )
+
+    // Snap cleanly to the first app-grid page after recomposition commits the updated pageCount.
+    // Running animateScrollToPage synchronously in the tap callback races with pageCount shrinking
+    // (multi-page All Apps -> 1-page custom category) and overshoots backward onto the Widget page.
+    LaunchedEffect(categorySelectionVersion) {
+        if (categorySelectionVersion == 0) return@LaunchedEffect
+        val targetPage = resolveCategorySelectionTargetPage(accessiblePageCount)
+        if (pagerState.currentPage != targetPage || pagerState.currentPageOffsetFraction != 0f) {
+            pagerState.scrollToPage(targetPage)
+        }
+    }
 
 
     // True when settled on an app-grid page; displayPolishSpec adapts chip/dock/cutout padding to cover size.
@@ -444,7 +469,10 @@ fun CoverAppGridOverlay(
                         isAppGridPage = isAppGridPage,
                         customAppCategories = customAppCategories,
                         selectedCategoryId = selectedCategory?.id,
-                        onSelectCategory = { newCategoryId -> selectedCategoryId = newCategoryId },
+                        onSelectCategory = { newCategoryId ->
+                            selectedCategoryId = newCategoryId
+                            categorySelectionVersion += 1
+                        },
                         pagerState = pagerState,
                         hazeState = hazeState,
                         modifier = Modifier
@@ -1192,13 +1220,8 @@ private fun InteractiveSection(
                     CoverCategoryFilterBar(
                         categories = customAppCategories,
                         selectedCategoryId = selectedCategoryId,
-                        onSelectCategory = { newCategoryId ->
-                            onSelectCategory(newCategoryId)
-                            uiScope.launch {
-                                pagerState.animateScrollToPage(FIRST_APP_GRID_PAGE_INDEX)
-                            }
-                        },
-                        modifier = Modifier.padding(top = 1.dp, bottom = 0.dp)
+                        onSelectCategory = onSelectCategory,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                     )
                 }
                 if (!isRecentsVisible) {

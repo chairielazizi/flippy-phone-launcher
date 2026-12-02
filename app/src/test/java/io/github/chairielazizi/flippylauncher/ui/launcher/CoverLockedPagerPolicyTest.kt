@@ -24,4 +24,19 @@ class CoverLockedPagerPolicyTest {
         assertEquals(3, resolveAccessiblePageCount(isDeviceLocked = false, totalPageCount = 3))
         assertEquals(1, resolveAccessiblePageCount(isDeviceLocked = false, totalPageCount = 0))
     }
+
+    @Test
+    fun `category selection always targets first app grid page when unlocked`() {
+        // 4 total pages = 3 fixed pages (Media, Home, Widgets) + 1 custom category page.
+        assertEquals(3, resolveCategorySelectionTargetPage(accessiblePageCount = 4))
+        // Multi-page "All apps" (e.g., 8 total pages) also snaps to the first app grid page (3).
+        assertEquals(3, resolveCategorySelectionTargetPage(accessiblePageCount = 8))
+    }
+
+    @Test
+    fun `category selection target clamps safely when page count is restricted`() {
+        assertEquals(1, resolveCategorySelectionTargetPage(accessiblePageCount = 2))
+        assertEquals(0, resolveCategorySelectionTargetPage(accessiblePageCount = 1))
+        assertEquals(0, resolveCategorySelectionTargetPage(accessiblePageCount = 0))
+    }
 }
