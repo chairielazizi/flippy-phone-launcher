@@ -1,0 +1,7 @@
+Flippy Phone Launcher v1.2.0:
+- Global One UI pill button system with crisp elevation, borders, and accessible dynamic-color contrast
+- Redesigned 3-column grid app pickers with larger icons, bold labels, and distinct header/footer/search surfaces
+- Bottom swipe-up trigger selector popup replacing the cycling toggle
+- Updated One UI Welcome Home onboarding sheet with 3-tab Studio / Customize / System guide
+- Flippy Studio header branding with app logo and layout/truncation fixes
+- Fixed Android 14+ Selected Photos Access permission prompt and limited-access handling
