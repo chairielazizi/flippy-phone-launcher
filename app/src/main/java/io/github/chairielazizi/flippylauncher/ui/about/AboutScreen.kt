@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DashboardCustomize
@@ -18,7 +20,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -39,8 +41,10 @@ import io.github.chairielazizi.flippylauncher.R
 import io.github.chairielazizi.flippylauncher.overlay.ForegroundService
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.FlippyAppLogo
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUICardGroup
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIScaffold
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 
 /**
  * Displays application version metadata, a high-level "How It Works" walkthrough, live
@@ -76,21 +80,25 @@ fun AboutScreen(
         ) {
             item {
                 OneUICardGroup(header = "Application Information") {
-                    Icon(
-                        Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = OneUITheme.colors.accent
-                    )
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = OneUITheme.typography.titleLarge,
-                        color = OneUITheme.colors.textPrimary
-                    )
-                    Text(
-                        "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_TYPE})",
-                        style = OneUITheme.typography.bodyMedium,
-                        color = OneUITheme.colors.textSecondary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        FlippyAppLogo(size = 52.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.app_name),
+                                style = OneUITheme.typography.titleLarge,
+                                color = OneUITheme.colors.textPrimary
+                            )
+                            Text(
+                                "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_TYPE})",
+                                style = OneUITheme.typography.bodyMedium,
+                                color = OneUITheme.colors.textSecondary
+                            )
+                        }
+                    }
                 }
             }
 
@@ -140,15 +148,19 @@ fun AboutScreen(
 
             item {
                 OneUICardGroup(header = "Legal & Open Source") {
-                    OutlinedButton(
+                    OneUISecondaryButton(
                         onClick = { showLicense = !showLicense },
-                        shape = CircleShape,
                         modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
                     ) {
-                        Icon(Icons.Filled.Info, contentDescription = null, tint = OneUITheme.colors.accent)
+                        Icon(
+                            Icons.Filled.Info,
+                            contentDescription = null,
+                            tint = OneUITheme.colors.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
-                            if (showLicense) " Hide dictionary license" else " View dictionary license",
-                            color = OneUITheme.colors.textPrimary
+                            if (showLicense) "Hide dictionary license" else "View dictionary license",
+                            maxLines = 1
                         )
                     }
                     if (showLicense) {
@@ -166,21 +178,30 @@ fun AboutScreen(
             if (BuildConfig.DEBUG) {
                 item {
                     OneUICardGroup(header = "Developer Tools") {
-                        OutlinedButton(
+                        OneUISecondaryButton(
                             onClick = onDashboard,
-                            shape = CircleShape,
                             modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
                         ) {
-                            Icon(Icons.Filled.BugReport, contentDescription = null, tint = OneUITheme.colors.accent)
-                            Text(" Dashboard controls", color = OneUITheme.colors.textPrimary)
+                            Icon(
+                                Icons.Filled.BugReport,
+                                contentDescription = null,
+                                tint = OneUITheme.colors.accent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text("Dashboard controls", maxLines = 1)
                         }
-                        OutlinedButton(
+                        Spacer(Modifier.size(8.dp))
+                        OneUISecondaryButton(
                             onClick = onCustomize,
-                            shape = CircleShape,
                             modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
                         ) {
-                            Icon(Icons.Filled.Palette, contentDescription = null, tint = OneUITheme.colors.accent)
-                            Text(" Customize import/export", color = OneUITheme.colors.textPrimary)
+                            Icon(
+                                Icons.Filled.Palette,
+                                contentDescription = null,
+                                tint = OneUITheme.colors.accent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text("Customize import/export", maxLines = 1)
                         }
                     }
                 }

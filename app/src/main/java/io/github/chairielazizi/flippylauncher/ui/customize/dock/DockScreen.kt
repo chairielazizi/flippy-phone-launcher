@@ -1,14 +1,29 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.dock
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,12 +31,32 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.chairielazizi.flippylauncher.datastore.BottomBarAction
 import io.github.chairielazizi.flippylauncher.datastore.COVER_DOCK_SLOT_COUNT
+import io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
+import io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
+import io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP
 import io.github.chairielazizi.flippylauncher.models.AppModel
 import io.github.chairielazizi.flippylauncher.repository.PackageManagerAppScannerRepository
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialog
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUITextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -38,48 +73,39 @@ internal fun DockScreen(
     settings: LauncherSettings,
     onAction: (String?, suspend () -> Unit) -> Unit
 ) {
-    // Application-scoped context so background package scanning never holds an Activity reference.
     val context = LocalContext.current.applicationContext
-    // Scanner repository queried once to discover launchable apps installed on the device.
     val repository = remember(context) { PackageManagerAppScannerRepository(context) }
-    // Scan installed launchable apps off the main thread when the repository instance initializes.
     val scan by produceState<Result<List<AppModel>>?>(initialValue = null, key1 = repository) {
         value = withContext(Dispatchers.Default) { runCatching { repository.scanInstalledApplications() } }
     }
-    // Extracted list of installed apps (empty while loading or if package scanning fails).
     val apps = scan?.getOrNull().orEmpty()
-    // Fast lookup table mapping package IDs to AppModel metadata (label & icon) for dock rows.
     val appsByPackage = remember(apps) { apps.associateBy { it.packageName } }
-    // Saved dock slot packages normalized to exact slot count with duplicates removed.
     val stored = remember(settings.dockPackages) { normalizeDockPackageSlots(settings.dockPackages) }
-    // Fallback initial dock layout populated from the first scanned apps when nothing is saved yet.
     val defaults = remember(apps) {
         normalizeDockPackageSlots(List(COVER_DOCK_SLOT_COUNT) { apps.getOrNull(it)?.packageName })
     }
-    // Seed the editor with the first scanned apps until the user has at least one persisted slot.
     val editorSlots = if (stored.any { it != null }) stored else defaults
-    // Local preview mirrors drag changes immediately and commits to DataStore when the gesture ends.
     var preview by remember(editorSlots) { mutableStateOf(editorSlots) }
-    // Zero-based index of the dock slot currently open in DockAppPickerDialog, or null when closed.
     var activeSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     var pickingDefaultMediaApp by rememberSaveable { mutableStateOf(false) }
 
     if (scan?.isFailure == true || (scan?.isSuccess == true && apps.isEmpty())) {
-        Text("Installed apps are unavailable. Existing dock slots can still be reordered or cleared.")
+        Text(
+            text = "Installed apps are unavailable. Existing dock slots can still be reordered or cleared.",
+            style = OneUITheme.typography.bodyMedium,
+            color = OneUITheme.colors.textSecondary
+        )
     }
 
     // Card 1: Cover Dock & Floating Pill controls
-    androidx.compose.material3.Surface(
-        shape = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.shapes.card,
-        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
-        ),
+    Surface(
+        shape = OneUITheme.shapes.card,
+        color = OneUITheme.colors.cardSurface,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        androidx.compose.foundation.layout.Column(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -88,20 +114,16 @@ internal fun DockScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         "Show dock on cover screen",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                        color = OneUITheme.colors.textPrimary
                     )
                     Text(
                         "Display quick-launch icons at the bottom of Home",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                        style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = OneUITheme.colors.textSecondary
                     )
                 }
                 Switch(
@@ -109,26 +131,22 @@ internal fun DockScreen(
                     onCheckedChange = { visible -> onAction(null) { store.setDockVisible(visible) } }
                 )
             }
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            OneUIInternalDivider()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         "Slot 4: All apps",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                        color = OneUITheme.colors.textPrimary
                     )
                     Text(
                         if (settings.dockSlotFourAllApps) "Opens app grid (pinned app stays saved)" else "Uses your 4th pinned dock shortcut",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                        style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = OneUITheme.colors.textSecondary
                     )
                 }
                 Switch(
@@ -136,45 +154,41 @@ internal fun DockScreen(
                     onCheckedChange = { enabled -> onAction(null) { store.setDockSlotFourAllApps(enabled) } }
                 )
             }
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            OneUIInternalDivider()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         "Movable circular floating pill",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                        color = OneUITheme.colors.textPrimary
                     )
                     Text(
                         "Floating Home & Quick Actions button over cover apps",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                        style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = OneUITheme.colors.textSecondary
                     )
                 }
                 Switch(
-                    checked = settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL,
+                    checked = settings.floatingDockStyle == FloatingDockStyle.CIRCULAR_PILL,
                     onCheckedChange = { circular ->
                         val targetStyle = if (circular) {
-                            io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL
+                            FloatingDockStyle.CIRCULAR_PILL
                         } else {
-                            io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.EDGE_HANDLE
+                            FloatingDockStyle.EDGE_HANDLE
                         }
                         onAction(null) { store.setFloatingDockStyle(targetStyle) }
                     }
                 )
             }
-            if (settings.floatingDockStyle == io.github.chairielazizi.flippylauncher.datastore.FloatingDockStyle.CIRCULAR_PILL) {
+            if (settings.floatingDockStyle == FloatingDockStyle.CIRCULAR_PILL) {
                 var pillSizePreview by remember(settings.circularPillSizeDp) {
                     mutableStateOf(settings.circularPillSizeDp)
                 }
-                androidx.compose.foundation.layout.Column(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -185,22 +199,22 @@ internal fun DockScreen(
                     ) {
                         Text(
                             text = "Circular pill size",
-                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium,
-                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                            style = OneUITheme.typography.bodyMedium,
+                            color = OneUITheme.colors.textPrimary
                         )
                         Text(
                             text = "${pillSizePreview.toInt()} dp",
-                            style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.labelMedium,
-                            color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.accent
+                            style = OneUITheme.typography.labelMedium,
+                            color = OneUITheme.colors.accent
                         )
                     }
-                    io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider(
+                    OneUIPillSlider(
                         value = pillSizePreview,
                         onValueChange = {
                             pillSizePreview = it
                             onAction(null) { store.setCircularPillSizeDp(it) }
                         },
-                        valueRange = io.github.chairielazizi.flippylauncher.datastore.MIN_CIRCULAR_PILL_SIZE_DP..io.github.chairielazizi.flippylauncher.datastore.MAX_CIRCULAR_PILL_SIZE_DP
+                        valueRange = MIN_CIRCULAR_PILL_SIZE_DP..MAX_CIRCULAR_PILL_SIZE_DP
                     )
                 }
             }
@@ -208,17 +222,14 @@ internal fun DockScreen(
     }
 
     // Card 2: Bottom Triggers & Default Media App
-    androidx.compose.material3.Surface(
-        shape = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.shapes.card,
-        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.hairlineBorder
-        ),
+    Surface(
+        shape = OneUITheme.shapes.card,
+        color = OneUITheme.colors.cardSurface,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        androidx.compose.foundation.layout.Column(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -227,60 +238,60 @@ internal fun DockScreen(
                 selected = settings.bottomLeftTriggerAction,
                 onSelected = { action -> onAction(null) { store.setBottomLeftTriggerAction(action) } }
             )
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            OneUIInternalDivider()
             BottomTriggerSelectorRow(
                 label = "Bottom-right swipe up",
                 selected = settings.bottomRightTriggerAction,
                 onSelected = { action -> onAction(null) { store.setBottomRightTriggerAction(action) } }
             )
-            io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider()
+            OneUIInternalDivider()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
                         "Default media app",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyLarge.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary
+                        style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                        color = OneUITheme.colors.textPrimary
                     )
                     Text(
                         text = settings.defaultMediaPackage?.let { appsByPackage[it]?.name ?: it }
                             ?: "Ask every time",
-                        style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+                        style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = OneUITheme.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { pickingDefaultMediaApp = true },
-                        shape = androidx.compose.foundation.shape.CircleShape
-                    ) {
-                        Text("Choose")
-                    }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     if (settings.defaultMediaPackage != null) {
-                        androidx.compose.material3.TextButton(
+                        OneUITextButton(
                             onClick = { onAction("Default media app cleared") { store.setDefaultMediaPackage(null) } }
                         ) {
-                            Text("Clear")
+                            Text("Clear", maxLines = 1, softWrap = false)
                         }
+                    }
+                    OneUISecondaryButton(
+                        onClick = { pickingDefaultMediaApp = true },
+                        compact = true
+                    ) {
+                        Text("Choose", maxLines = 1, softWrap = false)
                     }
                 }
             }
         }
     }
-    // Local Compose context used for fallback PackageManager icon lookups.
-    val dockContext = androidx.compose.ui.platform.LocalContext.current
+
+    val dockContext = LocalContext.current
     DockCustomizationCard(
         dockPackages = preview,
         resolveLabel = { name -> name?.let { appsByPackage[it]?.name ?: it } ?: "Empty" },
         resolveIcon = { pkg ->
-            // Fall back to PackageManager directly if a persisted package is not in the scanned map.
             appsByPackage[pkg]?.iconDrawable ?: runCatching {
                 dockContext.packageManager.getApplicationIcon(pkg)
             }.getOrNull()
@@ -295,24 +306,27 @@ internal fun DockScreen(
             onAction(null) { store.setDockPackages(updated) }
         }
     )
-    if (activeSlot != null) {
+
+    activeSlot?.let { slotIndex ->
         DockAppPickerDialog(
             apps = apps,
+            title = "Choose dock app",
+            subtitle = "Slot ${slotIndex + 1} • Tap an app tile to pin it",
             onDismiss = { activeSlot = null },
             onAppSelected = { app ->
-                val index = activeSlot
-                if (index != null) {
-                    val updated = updateDockSlotSelection(preview, index, app.packageName)
-                    preview = updated
-                    onAction(null) { store.setDockPackages(updated) }
-                }
+                val updated = updateDockSlotSelection(preview, slotIndex, app.packageName)
+                preview = updated
+                onAction(null) { store.setDockPackages(updated) }
                 activeSlot = null
             }
         )
     }
+
     if (pickingDefaultMediaApp) {
         DockAppPickerDialog(
             apps = apps,
+            title = "Choose default media app",
+            subtitle = "Used when tapping Play with no active media session",
             onDismiss = { pickingDefaultMediaApp = false },
             onAppSelected = { app ->
                 onAction("Default media app: ${app.name}") {
@@ -322,6 +336,7 @@ internal fun DockScreen(
             }
         )
     }
+
     CustomCategoriesSection(
         categories = settings.customAppCategories,
         apps = apps,
@@ -346,23 +361,189 @@ internal fun DockScreen(
 @Composable
 private fun BottomTriggerSelectorRow(
     label: String,
-    selected: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
-    onSelected: (io.github.chairielazizi.flippylauncher.datastore.BottomBarAction) -> Unit
+    selected: BottomBarAction,
+    onSelected: (BottomBarAction) -> Unit
 ) {
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { showPicker = true }
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label)
-        androidx.compose.material3.OutlinedButton(
-            onClick = {
-                val options = io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.entries
-                val nextIndex = (options.indexOf(selected) + 1) % options.size
-                onSelected(options[nextIndex])
-            }
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = label,
+                style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                color = OneUITheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = selected.summaryText(),
+                style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = OneUITheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        OneUISecondaryButton(
+            onClick = { showPicker = true },
+            compact = true,
+            accentTinted = selected != BottomBarAction.NONE
         ) {
-            Text(selected.displayLabel)
+            Text(
+                text = selected.displayLabel,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
+
+    if (showPicker) {
+        BottomTriggerPickerDialog(
+            title = label,
+            selected = selected,
+            onDismiss = { showPicker = false },
+            onSelect = { action ->
+                onSelected(action)
+                showPicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun BottomTriggerPickerDialog(
+    title: String,
+    selected: BottomBarAction,
+    onDismiss: () -> Unit,
+    onSelect: (BottomBarAction) -> Unit
+) {
+    val colors = OneUITheme.colors
+    OneUIDialog(
+        title = title,
+        subtitle = "Choose what happens when you swipe up from this edge",
+        onDismissRequest = onDismiss,
+        footerActions = {
+            OneUISecondaryButton(onClick = onDismiss, compact = true) {
+                Text("Close", maxLines = 1)
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BottomBarAction.entries.forEach { action ->
+                val isSelected = action == selected
+                val tileShape = RoundedCornerShape(18.dp)
+                Surface(
+                    shape = tileShape,
+                    color = if (isSelected) {
+                        colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.11f)
+                    } else {
+                        colors.cardSurface
+                    },
+                    border = BorderStroke(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color = if (isSelected) colors.accent else colors.hairlineBorder
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tileShape)
+                        .clickable { onSelect(action) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) colors.accent.copy(alpha = 0.2f)
+                                    else colors.cardSurfaceVariant
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = action.iconVector(),
+                                contentDescription = null,
+                                tint = if (isSelected) colors.accent else colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = action.displayLabel,
+                                style = OneUITheme.typography.bodyLarge.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = action.summaryText(),
+                                style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = colors.textSecondary
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(if (isSelected) colors.accent else Color.Transparent)
+                                .border(
+                                    width = if (isSelected) 0.dp else 1.5.dp,
+                                    color = if (isSelected) Color.Transparent else colors.textSecondary.copy(alpha = 0.45f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = if (colors.accent.luminance() > 0.52f) Color(0xFF0A0C10) else Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun BottomBarAction.summaryText(): String = when (this) {
+    BottomBarAction.RECENTS -> "Open cover recent apps switcher"
+    BottomBarAction.SAMSUNG_WALLET -> "Quick-launch Samsung Wallet"
+    BottomBarAction.HOME -> "Return directly to cover Home"
+    BottomBarAction.NONE -> "Disable bottom swipe trigger"
+}
+
+private fun BottomBarAction.iconVector(): ImageVector = when (this) {
+    BottomBarAction.RECENTS -> Icons.Rounded.History
+    BottomBarAction.SAMSUNG_WALLET -> Icons.Rounded.AccountBalanceWallet
+    BottomBarAction.HOME -> Icons.Rounded.Home
+    BottomBarAction.NONE -> Icons.Rounded.Block
 }

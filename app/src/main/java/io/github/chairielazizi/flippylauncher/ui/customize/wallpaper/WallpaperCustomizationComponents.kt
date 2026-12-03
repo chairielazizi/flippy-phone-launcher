@@ -21,15 +21,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,26 +110,6 @@ internal fun WallpaperCustomizationCard(
     onBlurRadiusCommit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.isDark
-    val secondaryButtonColors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-        containerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurfaceVariant,
-        contentColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textPrimary,
-        disabledContainerColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.45f),
-        disabledContentColor = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary.copy(alpha = 0.5f)
-    )
-    val secondaryBorder = androidx.compose.foundation.BorderStroke(
-        width = 1.dp,
-        color = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
-    )
-    val primaryElevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
-        defaultElevation = 4.dp,
-        pressedElevation = 1.dp
-    )
-    val secondaryElevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
-        defaultElevation = 2.dp,
-        pressedElevation = 0.dp
-    )
-
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth(),
         color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.cardSurface,
@@ -170,11 +150,9 @@ internal fun WallpaperCustomizationCard(
                 modifier = Modifier.fillMaxWidth()
             )
             // Primary full-width CTA + neat 2-column secondary actions
-            Button(
+            OneUIPrimaryButton(
                 enabled = !isWallpaperImportInProgress,
                 onClick = onChooseWallpaper,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                elevation = primaryElevation,
                 modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
             ) {
                 Text(
@@ -182,38 +160,30 @@ internal fun WallpaperCustomizationCard(
                         isWallpaperImportInProgress -> "Importing..."
                         wallpaperUri == null -> "Choose wallpaper"
                         else -> "Change wallpaper"
-                    }
+                    },
+                    maxLines = 1
                 )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                OneUISecondaryButton(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onOpenCropDialog,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    colors = secondaryButtonColors,
-                    border = secondaryBorder,
-                    elevation = secondaryElevation,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
                     Icon(Icons.Filled.Crop, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Zoom & Crop", maxLines = 1)
+                    Text("Zoom & Crop", maxLines = 1, softWrap = false)
                 }
-                OutlinedButton(
+                OneUISecondaryButton(
                     enabled = wallpaperUri != null && !isWallpaperImportInProgress,
                     onClick = onClearWallpaper,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    colors = secondaryButtonColors,
-                    border = secondaryBorder,
-                    elevation = secondaryElevation,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f).coverMinimumTouchTarget()
                 ) {
-                    Text("Pure black", maxLines = 1)
+                    Text("Pure black", maxLines = 1, softWrap = false)
                 }
             }
 
@@ -230,50 +200,40 @@ internal fun WallpaperCustomizationCard(
                 listOf(WallpaperScaleMode.CROP, WallpaperScaleMode.FIT).forEach { mode ->
                     val isSelected = wallpaperScaleMode == mode
                     if (isSelected) {
-                        Button(
+                        OneUIPrimaryButton(
                             onClick = { onScaleModeSelected(mode) },
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            elevation = primaryElevation,
+                            compact = true,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
+                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1, softWrap = false)
                         }
                     } else {
-                        OutlinedButton(
+                        OneUISecondaryButton(
                             onClick = { onScaleModeSelected(mode) },
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            colors = secondaryButtonColors,
-                            border = secondaryBorder,
-                            elevation = secondaryElevation,
+                            compact = true,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1)
+                            Text(if (mode == WallpaperScaleMode.CROP) "Crop" else "Fit", maxLines = 1, softWrap = false)
                         }
                     }
                 }
-                OutlinedButton(
+                OneUISecondaryButton(
                     onClick = onRotate,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    colors = secondaryButtonColors,
-                    border = secondaryBorder,
-                    elevation = secondaryElevation,
+                    compact = true,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Rotate", maxLines = 1)
+                    Text("Rotate", maxLines = 1, softWrap = false)
                 }
-                OutlinedButton(
+                OneUISecondaryButton(
                     onClick = onResetCrop,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    colors = secondaryButtonColors,
-                    border = secondaryBorder,
-                    elevation = secondaryElevation,
+                    compact = true,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Reset", maxLines = 1)
+                    Text("Reset", maxLines = 1, softWrap = false)
                 }
             }
 

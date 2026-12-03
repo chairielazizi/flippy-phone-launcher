@@ -1,34 +1,35 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.dock
 
-import android.widget.ImageView
 import android.graphics.drawable.Drawable
+import android.widget.ImageView
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,21 +42,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import io.github.chairielazizi.flippylauncher.datastore.COVER_DOCK_SLOT_COUNT
 import io.github.chairielazizi.flippylauncher.models.AppModel
-import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
+import io.github.chairielazizi.flippylauncher.ui.launcher.rememberPackageIconBitmap
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
-import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialog
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialogSearchField
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 
 /**
  * Card presenting the cover dock's interactive drag-to-reorder strip alongside per-slot editors.
@@ -75,27 +85,35 @@ internal fun DockCustomizationCard(
     resolveIcon: (String) -> Drawable? = { null },
     longPressToClear: Boolean = false
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
+        color = OneUITheme.colors.cardSurface,
+        shape = OneUITheme.shapes.card,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .coverScreenPadding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Dock", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (longPressToClear) {
-                    "Pin your favorite apps. Drag the strip to reorder; long-press a slot to clear it."
-                } else {
-                    "Pin only the apps you open most. Drag to reorder, choose per slot, or clear what you do not need."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Dock",
+                    style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OneUITheme.colors.textPrimary
+                )
+                Text(
+                    text = if (longPressToClear) {
+                        "Pin your favorite apps. Drag the strip to reorder; long-press a slot to clear it."
+                    } else {
+                        "Pin only the apps you open most. Drag to reorder, choose per slot, or clear what you do not need."
+                    },
+                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
 
             DockReorderStrip(
                 dockPackages = dockPackages,
@@ -104,16 +122,21 @@ internal fun DockCustomizationCard(
                 onReorderCommitted = onReorderCommitted
             )
 
-            dockPackages.forEachIndexed { index, packageName ->
-                DockSlotEditorRow(
-                    slotIndex = index,
-                    selectedAppName = packageName?.let(resolveLabel) ?: "Empty",
-                    canClear = packageName != null,
-                    onChoose = { onPickSlot(index) },
-                    onClear = { onClearSlot(index) },
-                    icon = packageName?.let(resolveIcon),
-                    longPressToClear = longPressToClear
-                )
+            Column {
+                dockPackages.forEachIndexed { index, packageName ->
+                    if (index > 0) {
+                        OneUIInternalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    DockSlotEditorRow(
+                        slotIndex = index,
+                        selectedAppName = packageName?.let(resolveLabel) ?: "Empty",
+                        canClear = packageName != null,
+                        onChoose = { onPickSlot(index) },
+                        onClear = { onClearSlot(index) },
+                        icon = packageName?.let(resolveIcon),
+                        longPressToClear = longPressToClear
+                    )
+                }
             }
         }
     }
@@ -137,14 +160,18 @@ private fun DockSlotEditorRow(
     longPressToClear: Boolean
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(
-            if (longPressToClear) Modifier.combinedClickable(
-                onClick = onChoose,
-                onLongClick = if (canClear) onClear else null,
-                onLongClickLabel = if (canClear) "Clear slot ${slotIndex + 1}" else null
-            ) else Modifier
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .then(
+                if (longPressToClear) Modifier.combinedClickable(
+                    onClick = onChoose,
+                    onLongClick = if (canClear) onClear else null,
+                    onLongClickLabel = if (canClear) "Clear slot ${slotIndex + 1}" else null
+                ) else Modifier
+            )
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -152,29 +179,56 @@ private fun DockSlotEditorRow(
             AndroidView(
                 factory = { viewContext -> ImageView(viewContext) },
                 update = { it.setImageDrawable(icon) },
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(OneUITheme.colors.cardSurfaceVariant)
+                    .border(1.dp, OneUITheme.colors.hairlineBorder, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "${slotIndex + 1}",
+                    style = OneUITheme.typography.labelMedium,
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = "Slot ${slotIndex + 1}", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = "Slot ${slotIndex + 1}",
+                style = OneUITheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = OneUITheme.colors.textPrimary
+            )
             Text(
                 text = selectedAppName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = OneUITheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                color = OneUITheme.colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
-        OutlinedButton(onClick = onChoose, modifier = Modifier.coverMinimumTouchTarget()) {
-            Text("Choose")
-        }
-        OutlinedButton(
-            onClick = onClear,
-            enabled = canClear,
+        OneUISecondaryButton(
+            onClick = onChoose,
+            compact = true,
+            accentTinted = !canClear,
             modifier = Modifier.coverMinimumTouchTarget()
         ) {
-            Text("Clear")
+            Text("Choose", maxLines = 1, softWrap = false)
+        }
+        OneUISecondaryButton(
+            onClick = onClear,
+            enabled = canClear,
+            compact = true,
+            modifier = Modifier.coverMinimumTouchTarget()
+        ) {
+            Text("Clear", maxLines = 1, softWrap = false)
         }
     }
 }
@@ -192,34 +246,23 @@ private fun DockReorderStrip(
     onPreviewReorder: (List<String?>) -> Unit,
     onReorderCommitted: (List<String?>) -> Unit
 ) {
-    // Triggers tactile vibrations when a dock tile is picked up and each time it crosses into a new slot.
     val hapticFeedback = LocalHapticFeedback.current
-    // Screen density helper to convert animated dp offsets into pixels for graphicsLayer translation.
     val density = LocalDensity.current
-    // Keep pointerInput closures observing the latest slot list without restarting active gestures.
     val latestDockPackages by rememberUpdatedState(newValue = dockPackages)
 
-    // Index (0..COVER_DOCK_SLOT_COUNT - 1) of the tile currently being dragged, or null when idle.
     var draggingSlotIndex by remember { mutableStateOf<Int?>(null) }
-    // Running horizontal pixel distance moved since the last slot swap; drains as slots shift.
     var dragDeltaX by remember { mutableFloatStateOf(0f) }
-    // Measured pixel width of one slot tile, used to decide when a drag crosses into the next slot.
     var slotWidthPx by remember { mutableFloatStateOf(1f) }
-    // Temporary slot order mutated live mid-drag so tiles shuffle smoothly before saving.
     var workingDockPackages by remember { mutableStateOf(normalizeDockPackageSlots(dockPackages)) }
-    // Slot order captured when a drag begins, used to skip saving if the tile ended up where it started.
     var dragStartDockSnapshot by remember { mutableStateOf<List<String?>?>(null) }
-    // Latest slot order produced during a drag, committed to DataStore when the finger lifts.
     var lastReorderedDockSnapshot by remember { mutableStateOf<List<String?>?>(null) }
 
-    // Sync external slot updates into working state only while no drag gesture is in progress.
     LaunchedEffect(dockPackages, draggingSlotIndex) {
         if (draggingSlotIndex == null) {
             workingDockPackages = normalizeDockPackageSlots(dockPackages)
         }
     }
 
-    // Persist to DataStore only when the final slot arrangement differs from the pre-drag snapshot.
     fun commitReorderIfChanged() {
         val startSnapshot = dragStartDockSnapshot
         val reorderedSnapshot = lastReorderedDockSnapshot
@@ -228,9 +271,7 @@ private fun DockReorderStrip(
         }
     }
 
-    // Maximum distance an adjacent tile nudges out of the way while another tile is dragged toward it.
     val neighborSnapDistance = 10.dp
-    // Normalized [-1f..1f] progress toward the left or right neighboring slot based on current drag pixels.
     val dragProgress = if (slotWidthPx > 0f) {
         (dragDeltaX / slotWidthPx).coerceIn(-1f, 1f)
     } else {
@@ -239,7 +280,7 @@ private fun DockReorderStrip(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(COVER_DOCK_SLOT_COUNT) { index ->
@@ -247,14 +288,12 @@ private fun DockReorderStrip(
             val label = resolveLabel(packageName)
             val isDragging = draggingSlotIndex == index
             val activeDragIndex = draggingSlotIndex
-            // Compute how far this slot should slide aside if a neighbor is being dragged toward it.
             val neighborSnapOffsetTarget = when {
                 activeDragIndex == null || isDragging -> 0.dp
                 dragProgress > 0f && index == activeDragIndex + 1 -> -(neighborSnapDistance * dragProgress)
                 dragProgress < 0f && index == activeDragIndex - 1 -> neighborSnapDistance * -dragProgress
                 else -> 0.dp
             }
-            // Spring-animated visual properties giving the dragged tile physical lift and smooth neighbor shifts.
             val neighborSnapOffset by animateDpAsState(
                 targetValue = neighborSnapOffsetTarget,
                 animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -278,10 +317,10 @@ private fun DockReorderStrip(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 58.dp)
                     .shadow(
                         elevation = slotShadow,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         clip = false
                     )
                     .graphicsLayer {
@@ -292,22 +331,22 @@ private fun DockReorderStrip(
                     }
                     .zIndex(if (isDragging) 1f else 0f)
                     .coverMinimumTouchTarget()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         if (isDragging) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                            OneUITheme.colors.accent.copy(alpha = 0.22f)
                         } else {
-                            MaterialTheme.colorScheme.surface
+                            OneUITheme.colors.cardSurfaceVariant
                         }
                     )
                     .border(
-                        width = 1.dp,
+                        width = if (isDragging) 1.5.dp else 1.dp,
                         color = if (isDragging) {
-                            MaterialTheme.colorScheme.primary
+                            OneUITheme.colors.accent
                         } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                            OneUITheme.colors.hairlineBorder
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
                     .onSizeChanged { size ->
                         if (size.width > 0) {
@@ -329,7 +368,6 @@ private fun DockReorderStrip(
                                 val activeIndex = draggingSlotIndex ?: return@detectDragGesturesAfterLongPress
                                 if (slotWidthPx <= 0f) return@detectDragGesturesAfterLongPress
 
-                                // Accumulate horizontal delta and swap whenever drag crosses a full slot width.
                                 dragDeltaX += dragAmount.x
                                 val slotShift = (dragDeltaX / slotWidthPx).toInt()
                                 if (slotShift == 0) return@detectDragGesturesAfterLongPress
@@ -347,7 +385,6 @@ private fun DockReorderStrip(
                                     onPreviewReorder(reorderedDock)
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     draggingSlotIndex = targetIndex
-                                    // Subtract the consumed distance so continued dragging stays aligned with the finger.
                                     val consumedShift = (targetIndex - activeIndex) * slotWidthPx
                                     dragDeltaX -= consumedShift
                                 }
@@ -368,7 +405,7 @@ private fun DockReorderStrip(
                             }
                         )
                     }
-                    .coverScreenPadding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -377,13 +414,16 @@ private fun DockReorderStrip(
                 ) {
                     Text(
                         text = "${index + 1}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        style = OneUITheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = OneUITheme.colors.accent
                     )
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = OneUITheme.typography.bodyMedium.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = OneUITheme.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -394,17 +434,18 @@ private fun DockReorderStrip(
 }
 
 /**
- * Searchable dialog listing installed applications so the user can assign an app to a dock slot.
+ * Searchable multi-column One UI grid dialog listing installed applications so the user can
+ * assign an app to a dock slot or default media slot.
  */
 @Composable
 internal fun DockAppPickerDialog(
     apps: List<AppModel>,
     onDismiss: () -> Unit,
-    onAppSelected: (AppModel) -> Unit
+    onAppSelected: (AppModel) -> Unit,
+    title: String = "Choose dock app",
+    subtitle: String? = "Tap an app tile to select it"
 ) {
-    // Live text typed into the picker search box to narrow down installed apps.
     var query by remember { mutableStateOf("") }
-    // Cached subset of apps matching the search query by app label or package name.
     val filteredApps = remember(query, apps) {
         val normalizedQuery = query.trim()
         if (normalizedQuery.isEmpty()) {
@@ -417,84 +458,150 @@ internal fun DockAppPickerDialog(
         }
     }
 
-    AlertDialog(
+    OneUIDialog(
+        title = title,
+        subtitle = subtitle,
         onDismissRequest = onDismiss,
-        title = { Text("Choose dock app") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search apps") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 280.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (filteredApps.isEmpty()) {
-                        item {
-                            Text(
-                                text = "No apps match your search.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        items(filteredApps, key = { it.packageName }) { app ->
-                            TextButton(
-                                onClick = { onAppSelected(app) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .coverMinimumTouchTarget()
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AndroidView(
-                                        factory = { viewContext ->
-                                            ImageView(viewContext).apply {
-                                                scaleType = ImageView.ScaleType.FIT_CENTER
-                                            }
-                                        },
-                                        update = { imageView ->
-                                            val resolvedIcon = app.iconDrawable ?: runCatching {
-                                                imageView.context.packageManager.getApplicationIcon(app.packageName)
-                                            }.getOrNull()
-                                            // Cache drawable identity in tag to skip redundant ImageView updates during scroll.
-                                            if (imageView.tag !== resolvedIcon) {
-                                                imageView.setImageDrawable(resolvedIcon)
-                                                imageView.tag = resolvedIcon
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                    )
-                                    Text(
-                                        text = app.name,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        headerExtra = {
+            OneUIDialogSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = "Search installed apps"
+            )
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Close")
+        footerLeading = {
+            Text(
+                text = "${filteredApps.size} ${if (filteredApps.size == 1) "app" else "apps"}",
+                style = OneUITheme.typography.labelMedium,
+                color = OneUITheme.colors.textSecondary
+            )
+        },
+        footerActions = {
+            OneUISecondaryButton(onClick = onDismiss, compact = true) {
+                Text("Close", maxLines = 1)
             }
         }
-    )
+    ) {
+        if (filteredApps.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No apps match your search.",
+                    style = OneUITheme.typography.bodyMedium,
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 180.dp, max = 380.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filteredApps, key = { it.packageName }) { app ->
+                    PickerAppGridTile(
+                        app = app,
+                        onClick = { onAppSelected(app) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerAppGridTile(
+    app: AppModel,
+    onClick: () -> Unit
+) {
+    val colors = OneUITheme.colors
+    val iconBitmap = rememberPackageIconBitmap(app.packageName)
+    val tileShape = RoundedCornerShape(18.dp)
+
+    Surface(
+        shape = tileShape,
+        color = colors.cardSurface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+        ),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(tileShape)
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap,
+                    contentDescription = app.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                )
+            } else if (app.iconDrawable != null) {
+                AndroidView(
+                    factory = { viewContext ->
+                        ImageView(viewContext).apply {
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                        }
+                    },
+                    update = { imageView ->
+                        if (imageView.tag !== app.iconDrawable) {
+                            imageView.setImageDrawable(app.iconDrawable)
+                            imageView.tag = app.iconDrawable
+                        }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(colors.accent.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = app.name.take(1).uppercase(),
+                        style = OneUITheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.accent
+                    )
+                }
+            }
+
+            Text(
+                text = app.name,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 16.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 /**

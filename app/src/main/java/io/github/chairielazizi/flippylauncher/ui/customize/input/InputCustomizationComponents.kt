@@ -14,20 +14,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,7 +37,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialog
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialogSearchField
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import io.github.chairielazizi.flippylauncher.datastore.COMPACT_EXTRA_KEY_HEIGHT_DP
 import io.github.chairielazizi.flippylauncher.datastore.CoverAppKeyboardStrategy
 import io.github.chairielazizi.flippylauncher.datastore.HapticStrength
@@ -58,7 +59,6 @@ import io.github.chairielazizi.flippylauncher.helpers.InputCapabilityDetector
 import io.github.chairielazizi.flippylauncher.helpers.InputCapabilitySnapshot
 import io.github.chairielazizi.flippylauncher.models.AppModel
 import io.github.chairielazizi.flippylauncher.repository.PackageManagerAppScannerRepository
-import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
 import kotlinx.coroutines.Dispatchers
@@ -163,22 +163,28 @@ internal fun InputCustomizationCard(
         )
     )
 
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
+        color = OneUITheme.colors.cardSurface,
+        shape = OneUITheme.shapes.card,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .coverScreenPadding(horizontal = 14.dp, vertical = 14.dp),
+                .coverScreenPadding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Input", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Input",
+                style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = OneUITheme.colors.textPrimary
+            )
             Text(
                 "Choose how app drawer search accepts text on the cover display.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = OneUITheme.colors.textSecondary
             )
 
             InputCapabilityStatusCard(
@@ -193,45 +199,49 @@ internal fun InputCustomizationCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { option ->
                     val selected = keyboardStrategy == option.mode
-                    val buttonBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-
-                    if (selected) {
-                        Button(
-                            onClick = { onKeyboardStrategySelected(option.mode) },
+                    val optionShape = RoundedCornerShape(16.dp)
+                    Surface(
+                        shape = optionShape,
+                        color = if (selected) {
+                            OneUITheme.colors.accent.copy(alpha = if (OneUITheme.colors.isDark) 0.18f else 0.10f)
+                        } else {
+                            OneUITheme.colors.cardSurfaceVariant
+                        },
+                        border = BorderStroke(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) OneUITheme.colors.accent else OneUITheme.colors.hairlineBorder
+                        ),
+                        onClick = { onKeyboardStrategySelected(option.mode) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .coverMinimumTouchTarget()
+                    ) {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .coverMinimumTouchTarget(),
-                            shape = RoundedCornerShape(12.dp)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = option.icon, contentDescription = null)
-                                Column {
-                                    Text(option.label)
-                                    Text(option.summary, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = { onKeyboardStrategySelected(option.mode) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .coverMinimumTouchTarget(),
-                            shape = RoundedCornerShape(12.dp),
-                            border = buttonBorder
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = option.icon, contentDescription = null)
-                                Column {
-                                    Text(option.label)
-                                    Text(option.summary, style = MaterialTheme.typography.bodySmall)
-                                }
+                            Icon(
+                                imageVector = option.icon,
+                                contentDescription = null,
+                                tint = if (selected) OneUITheme.colors.accent else OneUITheme.colors.textSecondary
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    option.label,
+                                    style = OneUITheme.typography.bodyLarge.copy(
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = OneUITheme.colors.textPrimary
+                                )
+                                Text(
+                                    option.summary,
+                                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                    color = OneUITheme.colors.textSecondary
+                                )
                             }
                         }
                     }
@@ -275,46 +285,50 @@ internal fun InputCustomizationCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                OneUISecondaryButton(
                     onClick = onOpenKeyboardPicker,
+                    compact = true,
                     modifier = Modifier
                         .weight(1f)
-                        .coverMinimumTouchTarget(),
-                    shape = RoundedCornerShape(12.dp)
+                        .coverMinimumTouchTarget()
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Keyboard,
-                        contentDescription = null
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 2.dp)
                     )
                     Text(
                         text = "Keyboard picker",
-                        modifier = Modifier.padding(start = 6.dp)
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
-                OutlinedButton(
+                OneUISecondaryButton(
                     onClick = onOpenKeyboardSettings,
+                    compact = true,
                     modifier = Modifier
                         .weight(1f)
-                        .coverMinimumTouchTarget(),
-                    shape = RoundedCornerShape(12.dp)
+                        .coverMinimumTouchTarget()
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Settings,
-                        contentDescription = null
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 2.dp)
                     )
                     Text(
                         text = "Keyboard settings",
-                        modifier = Modifier.padding(start = 6.dp)
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
 
-            OutlinedButton(
+            OneUISecondaryButton(
                 onClick = onResetSavedKeyboardModes,
                 modifier = Modifier.fillMaxWidth().coverMinimumTouchTarget()
             ) {
-                Text("Reset saved keyboard preferences")
+                Text("Reset saved keyboard preferences", maxLines = 1)
             }
 
             Text(
@@ -369,26 +383,27 @@ private fun CoverAppKeyboardStrategySection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(
+            OneUISecondaryButton(
                 onClick = onOpenAppSelector,
+                compact = true,
                 modifier = Modifier
                     .weight(1f)
                     .coverMinimumTouchTarget()
-                    .testTag("input_per_app_keyboard_selector"),
-                shape = RoundedCornerShape(12.dp)
+                    .testTag("input_per_app_keyboard_selector")
             ) {
                 Text(
                     if (overrideCount == 0) "Per-app keyboard overrides"
-                    else "Per-app overrides ($overrideCount)"
+                    else "Per-app overrides ($overrideCount)",
+                    maxLines = 1
                 )
             }
             if (overrideCount > 0) {
-                OutlinedButton(
+                OneUISecondaryButton(
                     onClick = onClearOverrides,
-                    modifier = Modifier.coverMinimumTouchTarget(),
-                    shape = RoundedCornerShape(12.dp)
+                    compact = true,
+                    modifier = Modifier.coverMinimumTouchTarget()
                 ) {
-                    Text("Clear")
+                    Text("Clear", maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -420,66 +435,83 @@ private fun PerAppKeyboardStrategyDialog(
         }
     }
 
-    AlertDialog(
+    OneUIDialog(
+        title = "Per-app keyboard strategy",
+        subtitle = "Default: ${if (defaultStrategy == CoverAppKeyboardStrategy.COVER_KEYBOARD) "Cover Keyboard" else "System Keyboard"}",
         onDismissRequest = onDismiss,
-        title = { Text("Per-app keyboard strategy") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Default: ${if (defaultStrategy == CoverAppKeyboardStrategy.COVER_KEYBOARD) "Cover Keyboard" else "System Keyboard"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search apps") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (scan == null) {
-                    Text("Loading installed apps...", style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 300.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+        headerExtra = {
+            OneUIDialogSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = "Search installed apps"
+            )
+        },
+        footerLeading = {
+            Text(
+                text = "${overrides.size} overrides",
+                style = OneUITheme.typography.labelMedium,
+                color = OneUITheme.colors.textSecondary
+            )
+        },
+        footerActions = {
+            OneUIPrimaryButton(onClick = onDismiss, compact = true) {
+                Text("Done", maxLines = 1)
+            }
+        }
+    ) {
+        if (scan == null) {
+            Text(
+                text = "Loading installed apps...",
+                style = OneUITheme.typography.bodyMedium,
+                color = OneUITheme.colors.textSecondary
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filteredApps, key = { it.packageName }) { app ->
+                    val currentOverride = overrides[app.packageName]
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = OneUITheme.colors.cardSurface,
+                        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(filteredApps, key = { it.packageName }) { app ->
-                            val currentOverride = overrides[app.packageName]
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(app.name, style = MaterialTheme.typography.bodyMedium)
-                                val choices = listOf(
-                                    null to "Default",
-                                    CoverAppKeyboardStrategy.COVER_KEYBOARD to "Cover",
-                                    CoverAppKeyboardStrategy.SYSTEM_IME to "System"
-                                )
-                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                    choices.forEachIndexed { index, (strategy, label) ->
-                                        SegmentedButton(
-                                            selected = currentOverride == strategy,
-                                            onClick = { onStrategyChanged(app.packageName, strategy) },
-                                            shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
-                                            label = { Text(label) }
-                                        )
-                                    }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = app.name,
+                                style = OneUITheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = OneUITheme.colors.textPrimary
+                            )
+                            val choices = listOf(
+                                null to "Default",
+                                CoverAppKeyboardStrategy.COVER_KEYBOARD to "Cover",
+                                CoverAppKeyboardStrategy.SYSTEM_IME to "System"
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                choices.forEachIndexed { index, (strategy, label) ->
+                                    SegmentedButton(
+                                        selected = currentOverride == strategy,
+                                        onClick = { onStrategyChanged(app.packageName, strategy) },
+                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
+                                        label = { Text(label) }
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Done")
-            }
         }
-    )
+    }
 }
 
 /** Segmented selector for key-press [HapticStrength] feedback intensity. */
@@ -649,13 +681,11 @@ private fun InputCapabilityStatusCard(
     onRefreshRequested: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+        shape = RoundedCornerShape(16.dp),
+        color = OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder)
     ) {
         Column(
             modifier = Modifier
@@ -760,14 +790,14 @@ private fun InputCapabilityStatusCard(
                 }
             }
 
-            OutlinedButton(
+            OneUISecondaryButton(
                 onClick = onRefreshRequested,
+                compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .coverMinimumTouchTarget(),
-                shape = RoundedCornerShape(10.dp)
+                    .coverMinimumTouchTarget()
             ) {
-                Text("Refresh status")
+                Text("Refresh status", maxLines = 1)
             }
         }
     }

@@ -31,8 +31,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +56,8 @@ import io.github.chairielazizi.flippylauncher.ui.CoverWallpaperLayer
 import io.github.chairielazizi.flippylauncher.ui.appshell.CustomizeCategory
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUIPressable
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -117,16 +117,19 @@ internal fun GalaxyStudioHeroCard(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
-            // Live status line + Start/Pause accent pill button
+            // Live status line + Start/Pause pill button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -136,9 +139,12 @@ internal fun GalaxyStudioHeroCard(
                         )
                         Text(
                             text = if (state.runtime.serviceActive) "Cover Screen Live" else "Cover Screen Paused",
-                            style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = OneUITheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = OneUITheme.colors.textPrimary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -147,40 +153,37 @@ internal fun GalaxyStudioHeroCard(
                             append("720×748 Flex Window")
                             if (shizukuConnected) append(" • Shizuku linked")
                         },
-                        style = OneUITheme.typography.bodyMedium,
+                        style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         color = OneUITheme.colors.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Button(
-                    onClick = onToggleService,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (state.runtime.serviceActive) {
-                            OneUITheme.colors.cardSurfaceVariant
-                        } else {
-                            OneUITheme.colors.accent
-                        },
-                        contentColor = if (state.runtime.serviceActive) {
-                            OneUITheme.colors.textPrimary
-                        } else {
-                            Color.White
-                        }
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (state.runtime.serviceActive) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = if (state.runtime.serviceActive) "Pause" else "Start",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    )
+                if (state.runtime.serviceActive) {
+                    OneUISecondaryButton(
+                        onClick = onToggleService,
+                        compact = true
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Pause,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text("Pause", maxLines = 1, softWrap = false)
+                    }
+                } else {
+                    OneUIPrimaryButton(
+                        onClick = onToggleService,
+                        compact = true
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text("Start", maxLines = 1, softWrap = false)
+                    }
                 }
             }
 
@@ -594,19 +597,19 @@ private fun GalaxyStudioShortcutRow(
                 modifier = Modifier.size(20.dp)
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = OneUITheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                 color = OneUITheme.colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
                 color = OneUITheme.colors.textSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

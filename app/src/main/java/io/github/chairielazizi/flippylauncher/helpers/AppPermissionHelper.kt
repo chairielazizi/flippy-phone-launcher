@@ -32,7 +32,11 @@ object AppPermissionHelper {
     private const val ENABLED_NOTIFICATION_LISTENERS_KEY = "enabled_notification_listeners"
 
     // Shared runtime permission list for photo/wallpaper pickers so requests and checks stay in sync.
+    // On Android 14+, READ_MEDIA_VISUAL_USER_SELECTED must be requested alongside READ_MEDIA_IMAGES /
+    // READ_MEDIA_VIDEO; requesting it standalone causes PermissionController to auto-deny silently.
     private val galleryMediaPermissions = arrayOf(
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VIDEO,
         Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
     )
 
@@ -52,9 +56,13 @@ object AppPermissionHelper {
         return galleryMediaPermissions
     }
 
-    /** Returns true when all permissions in [galleryMediaPermissionsToRequest] are granted. */
+    /**
+     * Returns true when either full visual media access ([Manifest.permission.READ_MEDIA_IMAGES] or
+     * [Manifest.permission.READ_MEDIA_VIDEO]) or Android 14+ limited selected-photos access
+     * ([Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED]) is granted.
+     */
     fun hasGalleryMediaPermissions(context: Context): Boolean {
-        return galleryMediaPermissionsToRequest().all { permission ->
+        return galleryMediaPermissionsToRequest().any { permission ->
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
         }
     }

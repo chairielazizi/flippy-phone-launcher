@@ -1,13 +1,13 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.input
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import io.github.chairielazizi.flippylauncher.BuildConfig
 import io.github.chairielazizi.flippylauncher.datastore.CoverAppKeyboardStrategy
 import io.github.chairielazizi.flippylauncher.datastore.KeyboardStrategy
@@ -78,8 +78,8 @@ internal fun InputScreen(
         var showPreview by rememberSaveable { mutableStateOf(false) }
         // Scratch buffer collecting tapped keys and suggestion words inside the QA sandbox.
         var sampleText by rememberSaveable { mutableStateOf("") }
-        OutlinedButton(onClick = { showPreview = !showPreview }) {
-            Text(if (showPreview) "Hide QA keyboard preview" else "Show QA keyboard preview")
+        OneUISecondaryButton(onClick = { showPreview = !showPreview }) {
+            Text(if (showPreview) "Hide QA keyboard preview" else "Show QA keyboard preview", maxLines = 1)
         }
         if (showPreview) {
             Column {

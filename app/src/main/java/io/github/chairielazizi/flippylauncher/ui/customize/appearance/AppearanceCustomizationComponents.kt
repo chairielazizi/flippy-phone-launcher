@@ -1,32 +1,32 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.appearance
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chairielazizi.flippylauncher.datastore.ThemePreference
-import io.github.chairielazizi.flippylauncher.ui.theme.FlippyCornerRadiusMedium
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
-import io.github.chairielazizi.flippylauncher.ui.theme.coverScreenPadding
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 
 /**
  * Card allowing the user to select the cover UI [ThemePreference] (System, Light, or Dark).
  *
  * Supports rendering either a Material 3 [SingleChoiceSegmentedButtonRow] ([useSegmentedButtons] = true)
- * or a row of equal-weight action buttons sized to cover-screen touch target minimums.
+ * or a row of equal-weight One UI pill action buttons sized to cover-screen touch target minimums.
  */
 @Composable
 internal fun AppearanceCustomizationCard(
@@ -35,25 +35,32 @@ internal fun AppearanceCustomizationCard(
     modifier: Modifier = Modifier,
     useSegmentedButtons: Boolean = false
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(FlippyCornerRadiusMedium)
+        color = OneUITheme.colors.cardSurface,
+        shape = OneUITheme.shapes.card,
+        border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+        shadowElevation = 6.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .coverScreenPadding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Appearance", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Use system theme or force light/dark for better readability in your environment.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Appearance",
+                    style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OneUITheme.colors.textPrimary
+                )
+                Text(
+                    text = "Use system theme or force light/dark for better readability in your environment.",
+                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
 
-            // Render compact segmented controls when embedded in AppearanceScreen, or full buttons otherwise.
             if (useSegmentedButtons) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     ThemePreference.entries.forEachIndexed { index, option ->
@@ -66,36 +73,38 @@ internal fun AppearanceCustomizationCard(
                         }
                     }
                 }
-            } else Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemePreference.entries.forEach { option ->
-                    // Human-readable button caption for each theme mode option.
-                    val label = when (option) {
-                        ThemePreference.SYSTEM -> "System"
-                        ThemePreference.LIGHT -> "Light"
-                        ThemePreference.DARK -> "Dark"
-                    }
-                    // Highlights the active choice with a solid filled button vs an outlined button.
-                    val selected = themePreference == option
-                    if (selected) {
-                        Button(
-                            onClick = { onThemePreferenceSelected(option) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .coverMinimumTouchTarget()
-                        ) {
-                            Text(label)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThemePreference.entries.forEach { option ->
+                        val label = when (option) {
+                            ThemePreference.SYSTEM -> "System"
+                            ThemePreference.LIGHT -> "Light"
+                            ThemePreference.DARK -> "Dark"
                         }
-                    } else {
-                        OutlinedButton(
-                            onClick = { onThemePreferenceSelected(option) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .coverMinimumTouchTarget()
-                        ) {
-                            Text(label)
+                        val selected = themePreference == option
+                        if (selected) {
+                            OneUIPrimaryButton(
+                                onClick = { onThemePreferenceSelected(option) },
+                                compact = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .coverMinimumTouchTarget()
+                            ) {
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
+                        } else {
+                            OneUISecondaryButton(
+                                onClick = { onThemePreferenceSelected(option) },
+                                compact = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .coverMinimumTouchTarget()
+                            ) {
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }

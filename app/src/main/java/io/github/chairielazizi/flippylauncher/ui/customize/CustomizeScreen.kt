@@ -30,9 +30,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialog
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -501,26 +503,36 @@ internal fun CustomizeScreen(
     }
 
     if (confirmReset) {
-        AlertDialog(
+        OneUIDialog(
+            title = "Reset ${category.title.lowercase()}?",
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset ${category.title.lowercase()}?") },
-            text = { Text("This restores this category's supported settings to their defaults.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmReset = false
-                    runAction("${category.title} reset") {
-                        when (category) {
-                            CustomizeCategory.WALLPAPER -> store.resetWallpaperCustomization()
-                            CustomizeCategory.DOCK -> store.resetDockCustomization()
-                            CustomizeCategory.APPEARANCE -> store.resetAppearanceCustomization()
-                            CustomizeCategory.INPUT -> store.resetInputCustomization()
+            footerActions = {
+                OneUISecondaryButton(onClick = { confirmReset = false }, compact = true) {
+                    Text("Cancel", maxLines = 1)
+                }
+                OneUIPrimaryButton(
+                    onClick = {
+                        confirmReset = false
+                        runAction("${category.title} reset") {
+                            when (category) {
+                                CustomizeCategory.WALLPAPER -> store.resetWallpaperCustomization()
+                                CustomizeCategory.DOCK -> store.resetDockCustomization()
+                                CustomizeCategory.APPEARANCE -> store.resetAppearanceCustomization()
+                                CustomizeCategory.INPUT -> store.resetInputCustomization()
+                            }
                         }
-                    }
-                }) { Text("Reset") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
+                    },
+                    compact = true
+                ) {
+                    Text("Reset", maxLines = 1)
+                }
             }
-        )
+        ) {
+            Text(
+                text = "This restores this category's supported settings to their defaults.",
+                style = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.typography.bodyMedium,
+                color = io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme.colors.textSecondary
+            )
+        }
     }
 }

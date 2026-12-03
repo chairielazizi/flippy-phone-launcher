@@ -48,7 +48,22 @@
   - Non-consuming physical volume key observer (`CoverAccessibilityService`) + `VOLUME_CHANGED_ACTION` / `RINGER_MODE_CHANGED_ACTION` listener rendering a floating vertical right-edge volume slider with mute toggle and 3-stream expansion
 - [x] **Visual Showcase:** Capture Z Flip 5 cover & Galaxy Studio screenshots for Fastlane (`phoneScreenshots/`) and `README.md`
 
-## Phase 4 — Future Enhancements (Post-v1.1)
+## Phase 3.6 — v1.2 Galaxy Studio UI Polish, Grid Pickers & Onboarding
+- [x] **Global One UI Button System (`OneUIButton`):**
+  - Replace flat, low-contrast `OutlinedButton` / stock Material buttons globally across Studio, Customize (`Dock`, `Appearance`, `Wallpaper`, `Input`), System (`Permissions`, `Support Actions`), `About`, and dialogs with cohesive One UI pill buttons featuring distinct tonal fills, crisp hairline borders, `SemiBold` typography, subtle elevation, and single-line labels
+- [x] **Grid App Picker Popup Redesign (`DockAppPickerDialog`, `CategoryAppsPickerDialog`, `PerAppKeyboardStrategyDialog`):**
+  - Rebuild app picker dialogs with distinct surface hierarchy separating the **header & footer** (`cardSurfaceVariant`) from the inset **scrollable content container** (`canvasBackground` + `cardSurface` tiles) and **search input** (`OneUIDialogSearchField`)
+  - Switch dock & default media app selection from a thin single-column list to a **multi-column grid** (`LazyVerticalGrid`) with larger `48.dp` rounded app icons and bold, high-contrast labels
+- [x] **Bottom Swipe-Up Trigger Choice Popup (`DockScreen`):**
+  - Replace the cycling toggle pill in `BottomTriggerSelectorRow` with a single-line selector pill opening a radio-choice One UI dialog for `BottomBarAction` (`Recent apps`, `Samsung Wallet`, `Home`, `Off`)
+- [x] **First-Time Welcome Home Overhaul (`WelcomeHomeTour`):**
+  - Redesign the first-run onboarding sheet in `OneUITheme` with the Flippy Phone Launcher logo, step progress dots, and updated **Studio / Customize / System** 3-tab guidance
+- [x] **Flippy Studio Home Brand & Layout Polish (`DashboardScreen`, `GalaxyStudioComponents`, `OneUIScaffold`, `TopBarStatusChip`):**
+  - Display the Flippy Phone Launcher app logo in the Studio header and polish hero/bento/shortcut copy & layout so titles and status details do not awkwardly truncate
+- [x] **Selected Photos Access Permission Fix (`AndroidManifest.xml`, `AppPermissionHelper`, `PermissionsScreen`):**
+  - Declare `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` alongside `READ_MEDIA_VISUAL_USER_SELECTED`, request the full visual-media permission array so Android 14+ shows the system photo access prompt instead of silently auto-denying, treat limited photo access (`READ_MEDIA_VISUAL_USER_SELECTED`) as granted, and fall back to App Details if permanently denied
+
+## Phase 4 — Future Enhancements (Post-v1.2)
 - [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts
 - [ ] "Continue app after closing" chip (`PACKAGE_USAGE_STATS`)
 - [ ] Edge lighting for incoming notifications & custom VoIP caller ID screen

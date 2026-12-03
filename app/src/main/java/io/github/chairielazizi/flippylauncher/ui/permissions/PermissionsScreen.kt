@@ -1,13 +1,16 @@
 package io.github.chairielazizi.flippylauncher.ui.permissions
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.BatterySaver
@@ -30,19 +32,16 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,7 +66,10 @@ import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUICardGroup
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIInternalDivider
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIScaffold
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUITextButton
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUIPressable
 
 // Log tag used when an OEM device fails to resolve a System Settings Intent.
@@ -207,23 +209,6 @@ fun PermissionsScreen(
     val settingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { refresh() }
-    // Launcher for the Android 13+ POST_NOTIFICATIONS runtime dialog.
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { refresh() }
-    // Launcher for gallery/selected-photos runtime permissions (may request multiple permissions depending on API level).
-    val mediaLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { refresh() }
-    // Launcher for the RECORD_AUDIO runtime permission dialog used by cover-screen voice search.
-    val microphoneLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { refresh() }
-    // Launcher for the BLUETOOTH_CONNECT runtime permission dialog used by Quick Settings Bluetooth controls.
-    val bluetoothLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { refresh() }
-
     // Guard settings Intent launches against OEM builds that omit or rename a target settings screen.
     fun openSettings(intent: Intent) {
         try {
@@ -232,6 +217,39 @@ fun PermissionsScreen(
             Log.w(LOG_TAG, "Failed launching settings intent $intent", t)
         }
     }
+
+    // Track pre-prompt rationale and launch timestamp so permanently denied visual-media requests
+    // (where Android immediately auto-denies without showing a popup) fall back to App Details.
+    var mediaRationaleBefore by remember { mutableStateOf(false) }
+    var mediaRequestStartMs by remember { mutableLongStateOf(0L) }
+
+    // Launcher for the Android 13+ POST_NOTIFICATIONS runtime dialog.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { refresh() }
+    // Launcher for gallery/selected-photos runtime permissions (may request multiple permissions depending on API level).
+    val mediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        refresh()
+        val grantedNow = AppPermissionHelper.hasGalleryMediaPermissions(context)
+        val activity = context.findHostActivity()
+        val rationaleAfter = activity?.let {
+            ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.READ_MEDIA_IMAGES)
+        } ?: false
+        val elapsedMs = SystemClock.elapsedRealtime() - mediaRequestStartMs
+        if (!grantedNow && !mediaRationaleBefore && !rationaleAfter && elapsedMs in 0L..350L) {
+            openSettings(AppPermissionHelper.createAppDetailsSettingsIntent(context))
+        }
+    }
+    // Launcher for the RECORD_AUDIO runtime permission dialog used by cover-screen voice search.
+    val microphoneLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { refresh() }
+    // Launcher for the BLUETOOTH_CONNECT runtime permission dialog used by Quick Settings Bluetooth controls.
+    val bluetoothLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { refresh() }
 
     // Ordered checklist of all 8 tracked permissions; runtime ones prompt directly until granted, then open App Details, while special-access rows open System Settings.
     val rows = listOf(
@@ -273,12 +291,20 @@ fun PermissionsScreen(
         ),
         PermissionRowModel(
             PermissionId.MEDIA, "Selected photos access",
-            "Helps wallpaper imports on some devices.",
+            "Lets you pick photos and videos for cover wallpapers.",
             Icons.Filled.PhotoLibrary, grants.media,
             {
                 if (grants.media) {
                     openSettings(AppPermissionHelper.createAppDetailsSettingsIntent(context))
                 } else {
+                    val activity = context.findHostActivity()
+                    mediaRationaleBefore = activity?.let {
+                        ActivityCompat.shouldShowRequestPermissionRationale(
+                            it,
+                            Manifest.permission.READ_MEDIA_IMAGES
+                        )
+                    } ?: false
+                    mediaRequestStartMs = SystemClock.elapsedRealtime()
                     mediaLauncher.launch(AppPermissionHelper.galleryMediaPermissionsToRequest())
                 }
             }
@@ -320,11 +346,8 @@ fun PermissionsScreen(
                     tint = OneUITheme.colors.textSecondary
                 )
             }
-            TextButton(onClick = onContinue) {
-                Text(
-                    if (grants.requiredMissing) "Skip" else "Done",
-                    color = OneUITheme.colors.accent
-                )
+            OneUITextButton(onClick = onContinue) {
+                Text(if (grants.requiredMissing) "Skip" else "Done")
             }
             IconButton(onClick = onContinue) {
                 Icon(
@@ -453,13 +476,13 @@ internal fun PermissionsContent(
                             )
                         }
                     } else if (shizukuRunning) {
-                        OutlinedButton(
+                        OneUIPrimaryButton(
                             onClick = {
                                 io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.requestPermission()
                             },
-                            shape = CircleShape
+                            compact = true
                         ) {
-                            Text("Grant")
+                            Text("Grant", maxLines = 1)
                         }
                     } else {
                         Surface(
@@ -522,16 +545,14 @@ internal fun PermissionsContent(
 
         if (grants.requiredMissing) {
             item(key = "continue-limited") {
-                Button(
+                OneUIPrimaryButton(
                     onClick = onContinue,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = OneUITheme.colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .coverMinimumTouchTarget()
                 ) {
-                    Text("Continue with limited features", color = androidx.compose.ui.graphics.Color.White)
+                    Text("Continue with limited features", maxLines = 1)
                 }
             }
         }
@@ -546,7 +567,7 @@ internal fun PermissionsContent(
 private fun RestrictedAccessibilityHelp(onOpenAppSettings: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             text = stringResource(R.string.restricted_accessibility_title),
@@ -557,12 +578,11 @@ private fun RestrictedAccessibilityHelp(onOpenAppSettings: () -> Unit) {
             style = OneUITheme.typography.bodyMedium,
             color = OneUITheme.colors.textSecondary
         )
-        OutlinedButton(
+        OneUISecondaryButton(
             onClick = onOpenAppSettings,
-            shape = CircleShape,
             modifier = Modifier.align(Alignment.End).coverMinimumTouchTarget()
         ) {
-            Text(stringResource(R.string.restricted_accessibility_open_settings))
+            Text(stringResource(R.string.restricted_accessibility_open_settings), maxLines = 1)
         }
     }
 }
@@ -719,4 +739,10 @@ fun PermissionsScreenPreview() {
             onRefresh = {}
         )
     }
+}
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
 }

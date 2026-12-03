@@ -4,11 +4,11 @@
     <string name="home_customize">Customize</string>
     <string name="home_permissions">System</string>
     <string name="home_about">About</string>
-    <string name="home_tour_welcome">Welcome to the new home screen</string>
-    <string name="home_tour_dashboard">See your cover screen status and control the launcher from Dashboard.</string>
-    <string name="home_tour_customize">Personalize your wallpaper, dock, appearance, and input in Customize.</string>
-    <string name="home_tour_permissions">Review required and optional access at any time in Permissions. Existing grants are unchanged.</string>
-    <string name="home_tour_about">Find app information in About.</string>
+    <string name="home_tour_welcome">Welcome to Flippy Studio</string>
+    <string name="home_tour_dashboard">Monitor your live Flex Window preview, start or pause the service, and check hook health at a glance in Studio.</string>
+    <string name="home_tour_customize">Personalize cover wallpapers, dock apps, custom categories, Quick Settings colors, DPI scaling, and keyboard options in Customize.</string>
+    <string name="home_tour_permissions">Manage required hooks, selected photos, microphone, Shizuku bridge, and app details anytime in System.</string>
+    <string name="home_tour_about">Find version details, open-source licenses, and diagnostics in About.</string>
     <string name="home_tour_skip">Skip tour</string>
     <string name="home_tour_next">Next</string>
     <string name="home_tour_done">Get started</string>

@@ -1,6 +1,7 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.wallpaper
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -360,6 +361,11 @@ internal fun WallpaperCropDialog(
                             }
                         },
                         shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White.copy(alpha = 0.12f),
+                            contentColor = Color.White
+                        ),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Filled.Crop, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
@@ -367,12 +373,18 @@ internal fun WallpaperCropDialog(
                         Text(
                             if (draftScaleMode == WallpaperScaleMode.CROP) "Mode: Crop" else "Mode: Fit",
                             color = Color.White,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     OutlinedButton(
                         onClick = { draftRotation = (draftRotation + 90) % 360 },
                         shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White.copy(alpha = 0.12f),
+                            contentColor = Color.White
+                        ),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
@@ -382,7 +394,7 @@ internal fun WallpaperCropDialog(
                             tint = Color.White
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Rotate (${draftRotation}°)", color = Color.White, maxLines = 1)
+                        Text("Rotate (${draftRotation}°)", color = Color.White, maxLines = 1, softWrap = false)
                     }
                 }
             }

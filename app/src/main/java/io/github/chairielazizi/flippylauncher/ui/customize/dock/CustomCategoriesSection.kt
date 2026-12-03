@@ -1,5 +1,6 @@
 package io.github.chairielazizi.flippylauncher.ui.customize.dock
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,16 +26,13 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,15 +41,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chairielazizi.flippylauncher.datastore.CustomAppCategory
 import io.github.chairielazizi.flippylauncher.models.AppModel
 import io.github.chairielazizi.flippylauncher.ui.launcher.CATEGORY_ICON_OPTIONS
 import io.github.chairielazizi.flippylauncher.ui.launcher.rememberPackageIconBitmap
 import io.github.chairielazizi.flippylauncher.ui.launcher.resolveCategoryIcon
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialog
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIDialogSearchField
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import java.util.UUID
 
 /**
@@ -74,26 +81,27 @@ internal fun CustomCategoriesSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
                     text = "Custom app categories",
-                    style = MaterialTheme.typography.titleMedium
+                    style = OneUITheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OneUITheme.colors.textPrimary
                 )
                 Text(
                     text = "Group cover apps into custom filter tabs on the app grid.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = OneUITheme.colors.textSecondary
                 )
             }
-            Button(
+            OneUIPrimaryButton(
                 onClick = {
                     editingCategory = CustomAppCategory(
                         id = UUID.randomUUID().toString(),
@@ -101,62 +109,84 @@ internal fun CustomCategoriesSection(
                         packageNames = emptyList()
                     )
                     isCreatingNew = true
-                }
+                },
+                compact = true
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Text("Add", modifier = Modifier.padding(start = 4.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text("Add", maxLines = 1, softWrap = false)
             }
         }
 
         if (categories.isEmpty()) {
-            Text(
-                text = "No custom categories yet. Tap Add to create your first group.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Surface(
+                shape = OneUITheme.shapes.card,
+                color = OneUITheme.colors.cardSurface,
+                border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "No custom categories yet. Tap Add to create your first group.",
+                    style = OneUITheme.typography.bodyMedium,
+                    color = OneUITheme.colors.textSecondary,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
         } else {
             categories.forEachIndexed { index, category ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    shape = OneUITheme.shapes.card,
+                    color = OneUITheme.colors.cardSurface,
+                    border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(OneUITheme.colors.accent.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = resolveCategoryIcon(category.iconKey),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    tint = OneUITheme.colors.accent,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = category.name,
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = OneUITheme.typography.bodyLarge.copy(
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = OneUITheme.colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${category.packageNames.size} apps",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                    color = OneUITheme.colors.textSecondary
                                 )
                             }
-                            OutlinedButton(onClick = { assigningCategory = category }) {
-                                Text("Apps")
+                            OneUISecondaryButton(
+                                onClick = { assigningCategory = category },
+                                compact = true
+                            ) {
+                                Text("Apps", maxLines = 1, softWrap = false)
                             }
                         }
                         Row(
@@ -236,77 +266,89 @@ private fun CategoryNameDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String) -> Unit
 ) {
+    val colors = OneUITheme.colors
     var name by remember(initialName) { mutableStateOf(initialName) }
     var selectedIconKey by remember(initialIconKey) { mutableStateOf(initialIconKey) }
     val trimmed = name.trim()
 
-    AlertDialog(
+    OneUIDialog(
+        title = title,
+        subtitle = "Name your category and choose an icon",
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        footerActions = {
+            OneUISecondaryButton(onClick = onDismiss, compact = true) {
+                Text("Cancel", maxLines = 1)
+            }
+            OneUIPrimaryButton(
+                enabled = trimmed.isNotEmpty(),
+                onClick = { onConfirm(trimmed, selectedIconKey) },
+                compact = true
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Category name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "Icon",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(5),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 220.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(CATEGORY_ICON_OPTIONS, key = { it.first }) { (key, icon) ->
-                        val isSelected = selectedIconKey == key
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant
-                                )
-                                .clickable { selectedIconKey = key },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = key,
-                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                Text("Save", maxLines = 1)
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Category name") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.cardSurface,
+                    unfocusedContainerColor = colors.cardSurface,
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.hairlineBorder
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = "Icon",
+                style = OneUITheme.typography.labelMedium,
+                color = colors.textSecondary
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(5),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 220.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(CATEGORY_ICON_OPTIONS, key = { it.first }) { (key, icon) ->
+                    val isSelected = selectedIconKey == key
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) colors.accent
+                                else colors.cardSurface
                             )
-                        }
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) colors.accent else colors.hairlineBorder,
+                                shape = CircleShape
+                            )
+                            .clickable { selectedIconKey = key },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = key,
+                            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                            else colors.textSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = trimmed.isNotEmpty(),
-                onClick = { onConfirm(trimmed, selectedIconKey) }
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -327,75 +369,76 @@ private fun CategoryAppsPickerDialog(
         }
     }
 
-    AlertDialog(
+    OneUIDialog(
+        title = "Apps in ${category.name}",
+        subtitle = "Tap apps to include them in this category tab",
         onDismissRequest = onDismiss,
-        title = {
-            Column {
-                Text("Apps in ${category.name}")
-                Text(
-                    text = "${selected.size} selected",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        headerExtra = {
+            OneUIDialogSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search installed apps"
+            )
         },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        footerLeading = {
+            Text(
+                text = "${selected.size} selected",
+                style = OneUITheme.typography.labelMedium,
+                color = OneUITheme.colors.textSecondary
+            )
+        },
+        footerActions = {
+            OneUISecondaryButton(onClick = onDismiss, compact = true) {
+                Text("Cancel", maxLines = 1)
+            }
+            OneUIPrimaryButton(
+                onClick = { onSave(selected.toList()) },
+                compact = true
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search apps") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (filteredApps.isEmpty()) {
-                    Text(
-                        text = "No matching apps.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 360.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(filteredApps, key = { it.packageName }) { app ->
-                            val isChecked = app.packageName in selected
-                            CategoryAppGridItem(
-                                app = app,
-                                selected = isChecked,
-                                onToggle = {
-                                    selected = if (isChecked) {
-                                        selected - app.packageName
-                                    } else {
-                                        selected + app.packageName
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(selected.toList()) }) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Save", maxLines = 1)
             }
         }
-    )
+    ) {
+        if (filteredApps.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No matching apps.",
+                    style = OneUITheme.typography.bodyMedium,
+                    color = OneUITheme.colors.textSecondary
+                )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 180.dp, max = 380.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filteredApps, key = { it.packageName }) { app ->
+                    val isChecked = app.packageName in selected
+                    CategoryAppGridItem(
+                        app = app,
+                        selected = isChecked,
+                        onToggle = {
+                            selected = if (isChecked) {
+                                selected - app.packageName
+                            } else {
+                                selected + app.packageName
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -404,78 +447,93 @@ private fun CategoryAppGridItem(
     selected: Boolean,
     onToggle: () -> Unit
 ) {
+    val colors = OneUITheme.colors
     val iconBitmap = rememberPackageIconBitmap(app.packageName)
-    val tileShape = RoundedCornerShape(14.dp)
-    val primary = MaterialTheme.colorScheme.primary
+    val tileShape = RoundedCornerShape(18.dp)
     val containerColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        colors.accent.copy(alpha = if (colors.isDark) 0.20f else 0.12f)
     } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        colors.cardSurface
     }
+    val borderStroke = BorderStroke(
+        width = if (selected) 1.75.dp else 1.dp,
+        color = if (selected) colors.accent else colors.hairlineBorder
+    )
 
-    Column(
+    Surface(
+        shape = tileShape,
+        color = containerColor,
+        border = borderStroke,
+        shadowElevation = if (selected) 3.dp else 1.dp,
         modifier = Modifier
+            .fillMaxWidth()
             .clip(tileShape)
-            .background(containerColor)
-            .then(
-                if (selected) Modifier.border(2.dp, primary, tileShape) else Modifier
-            )
             .clickable(onClick = onToggle)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            if (iconBitmap != null) {
-                Image(
-                    bitmap = iconBitmap,
-                    contentDescription = app.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = app.name.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(modifier = Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+                if (iconBitmap != null) {
+                    Image(
+                        bitmap = iconBitmap,
+                        contentDescription = app.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(12.dp))
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.accent.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = app.name.take(1).uppercase(),
+                            style = OneUITheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.accent
+                        )
+                    }
                 }
-            }
 
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(12.dp)
-                    )
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(colors.accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = "Selected",
+                            tint = if (colors.accent.luminance() > 0.52f) Color(0xFF0A0C10) else Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
+            Text(
+                text = app.name,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 16.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        Text(
-            text = app.name,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,13 +32,15 @@ import io.github.chairielazizi.flippylauncher.ui.appshell.CustomizeCategory
 import io.github.chairielazizi.flippylauncher.ui.appshell.TopBarStatusChip
 import io.github.chairielazizi.flippylauncher.ui.permissions.FeatureDegradedNotice
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.FlippyAppLogo
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUICardGroup
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUINowPill
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIScaffold
 
 /**
- * Primary Galaxy Studio dashboard hosted inside a [OneUIScaffold] with a live Z Flip 5 cover bezel
- * preview, two-column status bento tiles, quick-customize shortcuts, and collapsible diagnostics.
+ * Primary Galaxy Studio dashboard hosted inside a [OneUIScaffold] with the Flippy Phone Launcher
+ * brand mark, a live Z Flip 5 cover bezel preview, two-column status bento tiles, quick-customize
+ * shortcuts, and collapsible diagnostics.
  */
 @Composable
 fun DashboardScreen(
@@ -55,14 +56,19 @@ fun DashboardScreen(
         LauncherSettingsStore(context.applicationContext)
     }
     val settings by settingsStore.settings.collectAsState(initial = LauncherSettings())
-    // True when tapping Start failed (e.g., missing required permissions), showing an error hint.
     var startBlocked by remember { mutableStateOf(false) }
-    // Remembers if the user dismissed the "Limited features" warning banner across rotation/folding.
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
 
     OneUIScaffold(
         title = "Flippy Studio",
-        subtitle = if (state.runtime.serviceActive) "Active • Galaxy Z Flip Cover Display" else "Paused • Tap Start to enable",
+        subtitle = if (state.runtime.serviceActive) {
+            "Flex Window Launcher • Ready"
+        } else {
+            "Cover Launcher Paused • Tap Start"
+        },
+        titleBadge = { collapsed ->
+            FlippyAppLogo(size = if (collapsed) 28.dp else 44.dp)
+        },
         actions = {
             topBarActions()
             TopBarStatusChip(state)
@@ -78,10 +84,11 @@ fun DashboardScreen(
         modifier = modifier
     ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = 4.dp,
+                bottom = paddingValues.calculateBottomPadding() + 8.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -92,7 +99,6 @@ fun DashboardScreen(
                 )
             }
 
-            // Surfaced when ForegroundServiceHelper refuses to start due to incomplete prerequisites.
             if (startBlocked) {
                 item {
                     Text(
@@ -141,7 +147,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Restrict the raw overlay event stream card to debug builds.
             if (BuildConfig.DEBUG) {
                 item {
                     OneUICardGroup(header = "Recent Activity") {

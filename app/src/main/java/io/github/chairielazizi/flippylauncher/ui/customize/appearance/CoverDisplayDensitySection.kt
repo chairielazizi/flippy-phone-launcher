@@ -19,11 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -49,6 +46,8 @@ import io.github.chairielazizi.flippylauncher.helpers.CoverDisplayHelper
 import io.github.chairielazizi.flippylauncher.shizuku.CoverDensityPreset
 import io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPrimaryButton
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 
@@ -152,15 +151,11 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
                 }
 
                 if (shizukuRunning && !shizukuGranted) {
-                    Button(
+                    OneUIPrimaryButton(
                         onClick = { ShizukuDisplayPresets.requestPermission() },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OneUITheme.colors.accent,
-                            contentColor = Color.White
-                        )
+                        compact = true
                     ) {
-                        Text("Grant", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Grant", maxLines = 1)
                     }
                 } else {
                     val isConnected = shizukuRunning && shizukuGranted
@@ -313,32 +308,27 @@ internal fun CoverDisplayDensitySection(modifier: Modifier = Modifier) {
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedButton(
+                OneUISecondaryButton(
                     enabled = !isRunningCommand,
                     onClick = {
                         runCommand(ShizukuDisplayPresets.buildQueryDensityCommand(coverDisplayId))
                     },
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder),
+                    compact = true,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text("Check", fontSize = 12.sp, color = OneUITheme.colors.textPrimary)
+                    Text("Check", maxLines = 1, softWrap = false)
                 }
 
-                Button(
+                OneUIPrimaryButton(
                     enabled = !isRunningCommand && customDpiText.toIntOrNull() != null,
                     onClick = {
-                        val dpi = customDpiText.toIntOrNull() ?: return@Button
+                        val dpi = customDpiText.toIntOrNull() ?: return@OneUIPrimaryButton
                         runCommand(ShizukuDisplayPresets.buildDensityCommand(coverDisplayId, dpi))
                     },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = OneUITheme.colors.accent,
-                        contentColor = Color.White
-                    ),
+                    compact = true,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text("Apply", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Apply", maxLines = 1, softWrap = false)
                 }
             }
 

@@ -122,6 +122,7 @@ fun OneUIScaffold(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleBadge: (@Composable (collapsed: Boolean) -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     floatingNavBar: (@Composable () -> Unit)? = null,
@@ -227,42 +228,61 @@ fun OneUIScaffold(
                         navigationIcon()
                         Spacer(modifier = Modifier.height(1.dp).padding(end = 8.dp))
                     }
-                    // Cross-fade collapsed toolbar title in as the expanded Viewing Area collapses.
-                    Text(
-                        text = title,
-                        style = OneUITheme.typography.titleLarge,
-                        color = OneUITheme.colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    // Cross-fade collapsed toolbar title (and optional brand badge) in as the Viewing Area collapses.
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .alpha(if (isCompactHeight) 1f else fraction)
-                    )
+                            .alpha(if (isCompactHeight) 1f else fraction),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (titleBadge != null) {
+                            Box(modifier = Modifier.padding(end = 10.dp)) {
+                                titleBadge(true)
+                            }
+                        }
+                        Text(
+                            text = title,
+                            style = OneUITheme.typography.titleLarge,
+                            color = OneUITheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     actions()
                 }
 
                 // Expanded Viewing Area (34sp Light, Subtitle, Negative Space) - hidden on compact cover height
                 if (!isCompactHeight && fraction < 0.95f) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(start = startPadding, bottom = 20.dp, end = endPadding)
-                            .alpha(1f - fraction)
+                            .alpha(1f - fraction),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = title,
-                            style = OneUITheme.typography.displayLarge,
-                            color = OneUITheme.colors.textPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (subtitle != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                        if (titleBadge != null) {
+                            Box(modifier = Modifier.padding(end = 14.dp)) {
+                                titleBadge(false)
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
                             Text(
-                                text = subtitle,
-                                style = OneUITheme.typography.bodyMedium,
-                                color = OneUITheme.colors.textSecondary
+                                text = title,
+                                style = OneUITheme.typography.displayLarge,
+                                color = OneUITheme.colors.textPrimary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (subtitle != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = subtitle,
+                                    style = OneUITheme.typography.bodyMedium,
+                                    color = OneUITheme.colors.textSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

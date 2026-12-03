@@ -10,19 +10,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.chairielazizi.flippylauncher.ui.theme.coverMinimumTouchTarget
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
+import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUISecondaryButton
 
 /**
  * OneUI-styled banner surfaced when missing required permissions limit cover-screen functionality.
@@ -40,13 +39,13 @@ fun FeatureDegradedNotice(
     onPermissions: () -> Unit,
     onDismiss: (() -> Unit)? = null
 ) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = OneUITheme.shapes.card,
-        colors = CardDefaults.cardColors(containerColor = OneUITheme.colors.cardSurface),
+        color = OneUITheme.colors.cardSurface,
         border = BorderStroke(1.dp, OneUITheme.colors.hairlineBorder)
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -76,9 +75,14 @@ fun FeatureDegradedNotice(
                 style = MaterialTheme.typography.bodySmall,
                 color = OneUITheme.colors.textSecondary
             )
-            TextButton(onClick = onPermissions, modifier = Modifier.coverMinimumTouchTarget()) {
+            OneUISecondaryButton(
+                onClick = onPermissions,
+                compact = true,
+                accentTinted = true,
+                modifier = Modifier.coverMinimumTouchTarget()
+            ) {
                 Icon(Icons.Filled.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(" Review permissions")
+                Text("Review permissions", maxLines = 1, softWrap = false)
             }
         }
     }
