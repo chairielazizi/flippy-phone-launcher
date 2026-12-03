@@ -1,24 +1,12 @@
 package io.github.chairielazizi.flippylauncher.ui.launcher
 
 import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.zIndex
-import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -42,15 +31,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import android.media.AudioManager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AirplanemodeActive
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
@@ -70,6 +56,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ScreenLockRotation
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -88,39 +75,140 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.chrisbanes.haze.HazeState
 import io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_TILES
+import io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme
 import io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId
 import io.github.chairielazizi.flippylauncher.helpers.QuickSettingsController
+import io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets
 import io.github.chairielazizi.flippylauncher.ui.CoverSearchUiTestTags
 import io.github.chairielazizi.flippylauncher.ui.theme.FlippyTextStyles
+import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverOverlayAccent
+import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverOverlayOnAccent
+import io.github.chairielazizi.flippylauncher.ui.theme.LocalCoverPanelCornerRadius
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.CoverOneUITokens
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.oneUiPanel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
-private val ONE_UI_ACTIVE_TILE_BLUE = Color(0xFF3E8BFF)
-private val ONE_UI_INACTIVE_TILE_BG = Color(0x33FFFFFF)
+private val QS_BLUE_ACTIVE = Color(0xFF3E8BFF)
+private val QS_MINT_ACTIVE = Color(0xFF2DC69A)
+private val QS_AMBER_ACTIVE = Color(0xFFF5A623)
+private val QS_ROSE_ACTIVE = Color(0xFFE95C8B)
+
+/** Preview swatch color used in Appearance settings and Quick Settings Edit mode. */
+internal fun quickSettingsPreviewSwatchColor(
+    scheme: QuickSettingsColorScheme,
+    appAccentColor: Color
+): Color = when (scheme) {
+    QuickSettingsColorScheme.FOLLOW_APP -> appAccentColor
+    QuickSettingsColorScheme.BLUE -> QS_BLUE_ACTIVE
+    QuickSettingsColorScheme.MINT -> QS_MINT_ACTIVE
+    QuickSettingsColorScheme.AMBER -> QS_AMBER_ACTIVE
+    QuickSettingsColorScheme.ROSE -> QS_ROSE_ACTIVE
+    QuickSettingsColorScheme.MONOCHROME -> Color(0xFFB8C0CC)
+}
+
+/** Resolved color palette for the cover Quick Settings panel. */
+internal data class QuickSettingsPalette(
+    val activeTileBg: Color,
+    val onActiveTile: Color,
+    val inactiveTileBg: Color,
+    val unavailableTileBg: Color,
+    val barBg: Color,
+    val panelOverlayTint: Color,
+    val onPanel: Color,
+    val onPanelMuted: Color,
+    val borderColor: Color,
+    val grabberColor: Color
+)
+
+/**
+ * Resolves the Quick Settings color palette from [scheme], the active Flippy app theme
+ * ([isDark], [appAccent], [appOnAccent]).
+ */
+internal fun resolveQuickSettingsPalette(
+    scheme: QuickSettingsColorScheme,
+    appAccent: Color,
+    appOnAccent: Color,
+    isDark: Boolean
+): QuickSettingsPalette {
+    val (activeBg, onActive) = when (scheme) {
+        QuickSettingsColorScheme.FOLLOW_APP -> appAccent to appOnAccent
+        QuickSettingsColorScheme.BLUE -> QS_BLUE_ACTIVE to Color.White
+        QuickSettingsColorScheme.MINT -> QS_MINT_ACTIVE to Color(0xFF06251C)
+        QuickSettingsColorScheme.AMBER -> QS_AMBER_ACTIVE to Color(0xFF281800)
+        QuickSettingsColorScheme.ROSE -> QS_ROSE_ACTIVE to Color.White
+        QuickSettingsColorScheme.MONOCHROME -> if (isDark) {
+            Color(0xFFF2F4F8) to Color(0xFF10131A)
+        } else {
+            Color(0xFF1C2029) to Color.White
+        }
+    }
+
+    return if (isDark) {
+        QuickSettingsPalette(
+            activeTileBg = activeBg,
+            onActiveTile = onActive,
+            inactiveTileBg = Color(0x33FFFFFF),
+            unavailableTileBg = Color(0x1AFFFFFF),
+            barBg = Color(0x2BFFFFFF),
+            panelOverlayTint = Color.Transparent,
+            onPanel = Color.White,
+            onPanelMuted = Color.White.copy(alpha = 0.72f),
+            borderColor = Color.White.copy(alpha = 0.22f),
+            grabberColor = Color.White.copy(alpha = 0.45f)
+        )
+    } else {
+        QuickSettingsPalette(
+            activeTileBg = activeBg,
+            onActiveTile = onActive,
+            inactiveTileBg = Color(0x18141820),
+            unavailableTileBg = Color(0x0D141820),
+            barBg = Color(0x14141820),
+            panelOverlayTint = Color(0xE8F4F6FA),
+            onPanel = Color(0xFF141820),
+            onPanelMuted = Color(0xFF4F5666),
+            borderColor = Color(0x26141820),
+            grabberColor = Color(0xFF141820).copy(alpha = 0.32f)
+        )
+    }
+}
 
 /**
  * Samsung One UI-inspired customizable Quick Settings shade for the cover display.
  *
  * Features circular One UI toggle buttons in a 4-column grid, a pill-shaped brightness bar,
- * and inline Edit mode to enable, disable, or reset Quick Settings tiles.
+ * theme/accent-aware color schemes (defaulting to following the main app theme & accent),
+ * Shizuku-accelerated direct 1-tap toggles, and inline Edit mode.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -131,6 +219,8 @@ internal fun QuickSettingsPanelTile(
     modifier: Modifier = Modifier,
     enabledTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES,
     onTilesChanged: ((List<QuickSettingsTileId>) -> Unit)? = null,
+    colorScheme: QuickSettingsColorScheme = QuickSettingsColorScheme.FOLLOW_APP,
+    onColorSchemeChanged: ((QuickSettingsColorScheme) -> Unit)? = null,
     onRequestScreenOff: (() -> Unit)? = null,
     onRequestMirror: (() -> Unit)? = null,
     onOpenCustomize: (() -> Unit)? = null
@@ -138,8 +228,18 @@ internal fun QuickSettingsPanelTile(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val qsScope = rememberCoroutineScope()
-    val hasShizuku = remember {
-        io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()
+    val hasShizuku = remember { ShizukuDisplayPresets.hasShizukuPermission() }
+
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val appAccent = LocalCoverOverlayAccent.current
+    val appOnAccent = LocalCoverOverlayOnAccent.current
+    val palette = remember(colorScheme, appAccent, appOnAccent, isDark) {
+        resolveQuickSettingsPalette(
+            scheme = colorScheme,
+            appAccent = appAccent,
+            appOnAccent = appOnAccent,
+            isDark = isDark
+        )
     }
 
     var wifiEnabled by remember { mutableStateOf(QuickSettingsController.isWifiEnabled(context)) }
@@ -176,6 +276,20 @@ internal fun QuickSettingsPanelTile(
         brightnessPercent = QuickSettingsController.getBrightnessPercent(context)
     }
 
+    fun runSmartToggle(action: suspend () -> QuickSettingsController.ToggleOutcome) {
+        qsScope.launch {
+            when (action()) {
+                QuickSettingsController.ToggleOutcome.OpenedSystemSettings -> onDismiss()
+                QuickSettingsController.ToggleOutcome.Changed -> {
+                    refreshSystemState()
+                    delay(260L)
+                    refreshSystemState()
+                }
+                QuickSettingsController.ToggleOutcome.Failed -> refreshSystemState()
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refreshSystemState()
@@ -199,7 +313,8 @@ internal fun QuickSettingsPanelTile(
         }
     }
 
-    val cardShape = RoundedCornerShape(28.dp)
+    val cardCornerRadius = LocalCoverPanelCornerRadius.current.coerceAtLeast(14.dp)
+    val cardShape = RoundedCornerShape(cardCornerRadius)
     val activeTiles = enabledTiles.ifEmpty { DEFAULT_QUICK_SETTINGS_TILES }
 
     Box(modifier = modifier.fillMaxSize().testTag(CoverSearchUiTestTags.QUICK_SETTINGS_PANEL)) {
@@ -221,6 +336,7 @@ internal fun QuickSettingsPanelTile(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                 .padding(horizontal = 10.dp, vertical = 8.dp)
                 .oneUiPanel(shape = cardShape, hazeState = hazeState, blurRadius = 28.dp)
+                .background(palette.panelOverlayTint, cardShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -250,10 +366,10 @@ internal fun QuickSettingsPanelTile(
                     text = if (isEditing) "Edit quick settings" else "Quick settings",
                     style = FlippyTextStyles.SectionLabelText,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = palette.onPanel
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                if (onTilesChanged != null) {
+                if (onTilesChanged != null || onColorSchemeChanged != null) {
                     IconButton(
                         onClick = { isEditing = !isEditing },
                         modifier = Modifier.size(32.dp)
@@ -261,7 +377,7 @@ internal fun QuickSettingsPanelTile(
                         Icon(
                             imageVector = if (isEditing) Icons.Filled.Check else Icons.Filled.Edit,
                             contentDescription = if (isEditing) "Done editing" else "Edit quick settings",
-                            tint = Color.White.copy(alpha = 0.9f),
+                            tint = palette.onPanel.copy(alpha = 0.9f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -270,57 +386,110 @@ internal fun QuickSettingsPanelTile(
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = "Close quick settings",
-                        tint = Color.White.copy(alpha = 0.9f),
+                        tint = palette.onPanel.copy(alpha = 0.9f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            if (isEditing && onTilesChanged != null) {
-                Text(
-                    text = "Drag tiles to reorder. Tap × to hide, or tap hidden tiles below to add.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.72f)
-                )
-                QuickSettingsDragReorderGrid(
-                    tiles = activeTiles,
-                    onTilesCommitted = onTilesChanged,
-                    onDraggingChanged = { isDraggingEditTile = it }
-                )
-                val hiddenTiles = QuickSettingsTileId.entries.filterNot { it in activeTiles }
-                if (hiddenTiles.isNotEmpty()) {
+            if (isEditing && (onTilesChanged != null || onColorSchemeChanged != null)) {
+                if (onColorSchemeChanged != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Color scheme",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.onPanelMuted
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            QuickSettingsColorScheme.entries.forEach { option ->
+                                val isSelected = colorScheme == option
+                                val swatch = quickSettingsPreviewSwatchColor(option, appAccent)
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (isSelected) palette.activeTileBg
+                                            else palette.inactiveTileBg
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isSelected) palette.activeTileBg else palette.borderColor,
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable { onColorSchemeChanged(option) }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(swatch)
+                                            .border(0.75.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                                    )
+                                    Text(
+                                        text = option.displayLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) palette.onActiveTile else palette.onPanel
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (onTilesChanged != null) {
                     Text(
-                        text = "Hidden tiles (tap to add)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.65f)
+                        text = "Drag tiles to reorder. Tap × to hide, or tap hidden tiles below to add.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.onPanelMuted
                     )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        hiddenTiles.forEach { tileId ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(ONE_UI_INACTIVE_TILE_BG)
-                                    .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-                                    .clickable { onTilesChanged(activeTiles + tileId) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Add,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = tileId.displayLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White
-                                )
+                    QuickSettingsDragReorderGrid(
+                        tiles = activeTiles,
+                        palette = palette,
+                        onTilesCommitted = onTilesChanged,
+                        onDraggingChanged = { isDraggingEditTile = it }
+                    )
+                    val hiddenTiles = QuickSettingsTileId.entries.filterNot { it in activeTiles }
+                    if (hiddenTiles.isNotEmpty()) {
+                        Text(
+                            text = "Hidden tiles (tap to add)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.onPanelMuted
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            hiddenTiles.forEach { tileId ->
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.inactiveTileBg)
+                                        .border(1.dp, palette.borderColor, RoundedCornerShape(16.dp))
+                                        .clickable { onTilesChanged(activeTiles + tileId) }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = null,
+                                        tint = palette.onPanel,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = tileId.displayLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = palette.onPanel
+                                    )
+                                }
                             }
                         }
                     }
@@ -332,10 +501,13 @@ internal fun QuickSettingsPanelTile(
                     Text(
                         text = "Reset defaults",
                         style = MaterialTheme.typography.labelMedium,
-                        color = ONE_UI_ACTIVE_TILE_BLUE,
+                        color = palette.activeTileBg,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onTilesChanged(DEFAULT_QUICK_SETTINGS_TILES) }
+                            .clickable {
+                                onTilesChanged?.invoke(DEFAULT_QUICK_SETTINGS_TILES)
+                                onColorSchemeChanged?.invoke(QuickSettingsColorScheme.FOLLOW_APP)
+                            }
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -352,10 +524,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Wi-Fi",
                                     icon = if (wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
                                     isActive = wifiEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        QuickSettingsController.toggleWifi(context)
-                                        wifiEnabled = QuickSettingsController.isWifiEnabled(context)
+                                        runSmartToggle { QuickSettingsController.toggleWifiSmart(context) }
                                     }
                                 )
 
@@ -371,9 +543,12 @@ internal fun QuickSettingsPanelTile(
                                         else -> Icons.AutoMirrored.Filled.VolumeUp
                                     },
                                     isActive = ringerMode != AudioManager.RINGER_MODE_SILENT,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        ringerMode = QuickSettingsController.cycleRingerMode(context)
+                                        qsScope.launch {
+                                            ringerMode = QuickSettingsController.cycleRingerModeSmart(context)
+                                        }
                                     }
                                 )
 
@@ -381,10 +556,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Bluetooth",
                                     icon = if (bluetoothEnabled) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled,
                                     isActive = bluetoothEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        QuickSettingsController.toggleBluetooth(context)
-                                        bluetoothEnabled = QuickSettingsController.isBluetoothEnabled(context)
+                                        runSmartToggle { QuickSettingsController.toggleBluetoothSmart(context) }
                                     }
                                 )
 
@@ -392,10 +567,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Rotate",
                                     icon = if (autoRotateEnabled) Icons.Filled.ScreenRotation else Icons.Filled.ScreenLockRotation,
                                     isActive = autoRotateEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        QuickSettingsController.toggleAutoRotate(context)
-                                        autoRotateEnabled = QuickSettingsController.isAutoRotateEnabled(context)
+                                        runSmartToggle { QuickSettingsController.toggleAutoRotateSmart(context) }
                                     }
                                 )
 
@@ -403,10 +578,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Mobile data",
                                     icon = Icons.Filled.SwapVert,
                                     isActive = mobileDataEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        onDismiss()
-                                        QuickSettingsController.openMobileDataSettings(context)
+                                        runSmartToggle { QuickSettingsController.toggleMobileDataSmart(context) }
                                     }
                                 )
 
@@ -415,6 +590,7 @@ internal fun QuickSettingsPanelTile(
                                     icon = if (flashlightEnabled) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
                                     isActive = flashlightEnabled,
                                     isAvailable = torchCameraId != null,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         val cameraId = torchCameraId ?: return@OneUiCircularTile
@@ -429,6 +605,7 @@ internal fun QuickSettingsPanelTile(
                                     label = "Screen rec",
                                     icon = Icons.Filled.FiberManualRecord,
                                     isActive = false,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDismiss()
@@ -440,10 +617,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "DND",
                                     icon = Icons.Filled.DoNotDisturbOn,
                                     isActive = dndEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        QuickSettingsController.toggleDoNotDisturb(context)
-                                        dndEnabled = QuickSettingsController.isDoNotDisturbEnabled(context)
+                                        runSmartToggle { QuickSettingsController.toggleDoNotDisturbSmart(context) }
                                     }
                                 )
 
@@ -451,10 +628,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Power save",
                                     icon = Icons.Filled.BatterySaver,
                                     isActive = powerSaveEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        onDismiss()
-                                        QuickSettingsController.openPowerSavingSettings(context)
+                                        runSmartToggle { QuickSettingsController.togglePowerSavingSmart(context) }
                                     }
                                 )
 
@@ -462,10 +639,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Location",
                                     icon = Icons.Filled.LocationOn,
                                     isActive = locationEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        onDismiss()
-                                        QuickSettingsController.openLocationSettings(context)
+                                        runSmartToggle { QuickSettingsController.toggleLocationSmart(context) }
                                     }
                                 )
 
@@ -473,10 +650,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Airplane",
                                     icon = Icons.Filled.AirplanemodeActive,
                                     isActive = airplaneModeEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        onDismiss()
-                                        QuickSettingsController.openAirplaneModeSettings(context)
+                                        runSmartToggle { QuickSettingsController.toggleAirplaneModeSmart(context) }
                                     }
                                 )
 
@@ -484,6 +661,7 @@ internal fun QuickSettingsPanelTile(
                                     label = "Hotspot",
                                     icon = Icons.Filled.WifiTethering,
                                     isActive = false,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDismiss()
@@ -495,10 +673,10 @@ internal fun QuickSettingsPanelTile(
                                     label = "Dark mode",
                                     icon = Icons.Filled.DarkMode,
                                     isActive = darkModeEnabled,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
-                                        onDismiss()
-                                        QuickSettingsController.openDisplaySettings(context)
+                                        runSmartToggle { QuickSettingsController.toggleDarkModeSmart(context) }
                                     }
                                 )
 
@@ -506,6 +684,7 @@ internal fun QuickSettingsPanelTile(
                                     label = "Sleep",
                                     icon = Icons.Filled.Lock,
                                     isActive = false,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDismiss()
@@ -517,6 +696,7 @@ internal fun QuickSettingsPanelTile(
                                     label = "Mirror",
                                     icon = Icons.AutoMirrored.Filled.ScreenShare,
                                     isActive = false,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDismiss()
@@ -528,6 +708,7 @@ internal fun QuickSettingsPanelTile(
                                     label = "Customize",
                                     icon = Icons.Filled.Palette,
                                     isActive = false,
+                                    palette = palette,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDismiss()
@@ -547,7 +728,7 @@ internal fun QuickSettingsPanelTile(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0x2BFFFFFF))
+                        .background(palette.barBg)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -555,7 +736,7 @@ internal fun QuickSettingsPanelTile(
                     Icon(
                         imageVector = Icons.Filled.BrightnessHigh,
                         contentDescription = "Brightness",
-                        tint = Color.White,
+                        tint = palette.onPanel,
                         modifier = Modifier.size(20.dp)
                     )
                     val canControlBrightness = canWriteSettings || hasShizuku
@@ -576,16 +757,16 @@ internal fun QuickSettingsPanelTile(
                             },
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
-                                thumbColor = Color.White,
-                                activeTrackColor = ONE_UI_ACTIVE_TILE_BLUE,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                thumbColor = palette.onPanel,
+                                activeTrackColor = palette.activeTileBg,
+                                inactiveTrackColor = palette.onPanel.copy(alpha = 0.25f)
                             )
                         )
                     } else {
                         Text(
                             text = "Tap to allow brightness control",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = palette.onPanel.copy(alpha = 0.9f),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable {
@@ -603,8 +784,8 @@ internal fun QuickSettingsPanelTile(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (canControlBrightness && autoBrightnessEnabled) ONE_UI_ACTIVE_TILE_BLUE
-                                else ONE_UI_INACTIVE_TILE_BG
+                                if (canControlBrightness && autoBrightnessEnabled) palette.activeTileBg
+                                else palette.inactiveTileBg
                             )
                             .clickable {
                                 if (!canControlBrightness) {
@@ -629,8 +810,43 @@ internal fun QuickSettingsPanelTile(
                         Icon(
                             imageVector = Icons.Filled.BrightnessAuto,
                             contentDescription = "Auto brightness",
-                            tint = Color.White,
+                            tint = if (canControlBrightness && autoBrightnessEnabled) {
+                                palette.onActiveTile
+                            } else {
+                                palette.onPanel
+                            },
                             modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Helpful compact hint when Shizuku is not yet granted for Android 14+ restricted toggles
+                if (!hasShizuku && onOpenCustomize != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.barBg)
+                            .clickable {
+                                onDismiss()
+                                onOpenCustomize()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = null,
+                            tint = palette.activeTileBg,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Grant Shizuku in Appearance for 1-tap Wi-Fi, Bluetooth & Data",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.onPanelMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -649,7 +865,7 @@ internal fun QuickSettingsPanelTile(
                         .width(40.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.45f))
+                        .background(palette.grabberColor)
                 )
             }
         }
@@ -661,16 +877,22 @@ private fun OneUiCircularTile(
     label: String,
     icon: ImageVector,
     isActive: Boolean,
+    palette: QuickSettingsPalette,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isAvailable: Boolean = true
 ) {
     val bgColor = when {
-        !isAvailable -> Color(0x1AFFFFFF)
-        isActive -> ONE_UI_ACTIVE_TILE_BLUE
-        else -> ONE_UI_INACTIVE_TILE_BG
+        !isAvailable -> palette.unavailableTileBg
+        isActive -> palette.activeTileBg
+        else -> palette.inactiveTileBg
     }
-    val tintColor = if (isAvailable) Color.White else Color.White.copy(alpha = 0.35f)
+    val iconTint = when {
+        !isAvailable -> palette.onPanel.copy(alpha = 0.35f)
+        isActive -> palette.onActiveTile
+        else -> palette.onPanel
+    }
+    val labelColor = if (isAvailable) palette.onPanel else palette.onPanel.copy(alpha = 0.35f)
 
     Column(
         modifier = modifier
@@ -690,14 +912,14 @@ private fun OneUiCircularTile(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = tintColor,
+                tint = iconTint,
                 modifier = Modifier.size(22.dp)
             )
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = tintColor,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
@@ -708,6 +930,7 @@ private fun OneUiCircularTile(
 @Composable
 private fun QuickSettingsDragReorderGrid(
     tiles: List<QuickSettingsTileId>,
+    palette: QuickSettingsPalette,
     onTilesCommitted: (List<QuickSettingsTileId>) -> Unit,
     onDraggingChanged: (Boolean) -> Unit
 ) {
@@ -803,10 +1026,10 @@ private fun QuickSettingsDragReorderGrid(
                                     alpha = if (isDraggedSlot) 0.25f else 1f
                                 }
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0x2BFFFFFF))
+                                .background(palette.barBg)
                                 .border(
                                     width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.25f),
+                                    color = palette.borderColor,
                                     shape = RoundedCornerShape(16.dp)
                                 )
                                 .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -819,13 +1042,13 @@ private fun QuickSettingsDragReorderGrid(
                                 Icon(
                                     imageVector = quickSettingsTilePreviewIcon(tileId),
                                     contentDescription = tileId.displayLabel,
-                                    tint = Color.White,
+                                    tint = palette.onPanel,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
                                     text = tileId.displayLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
+                                    color = palette.onPanel,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
@@ -884,8 +1107,8 @@ private fun QuickSettingsDragReorderGrid(
                         shadowElevation = 12f
                     }
                     .clip(RoundedCornerShape(16.dp))
-                    .background(ONE_UI_ACTIVE_TILE_BLUE)
-                    .border(1.5.dp, Color.White, RoundedCornerShape(16.dp))
+                    .background(palette.activeTileBg)
+                    .border(1.5.dp, palette.onActiveTile, RoundedCornerShape(16.dp))
                     .padding(horizontal = 4.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -896,13 +1119,13 @@ private fun QuickSettingsDragReorderGrid(
                     Icon(
                         imageVector = quickSettingsTilePreviewIcon(activeTile),
                         contentDescription = activeTile.displayLabel,
-                        tint = Color.White,
+                        tint = palette.onActiveTile,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = activeTile.displayLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = palette.onActiveTile,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center

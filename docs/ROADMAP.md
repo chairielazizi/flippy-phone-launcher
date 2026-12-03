@@ -35,7 +35,20 @@
 - [x] Audit dependencies for 100% FOSS compliance & prepare F-Droid / Obtainium recipe (`docs/RELEASE.md`)
 - [x] Configure GitHub signing secrets & publish first GitHub Release (`v1.0.0`) for Obtainium and F-Droid MR
 
-## Phase 4 — Future Enhancements (Post-v1)
+## Phase 3.5 — v1.1 Cover Shades, Volume HUD & Direct Toggles
+- [x] **Notifications Shade Polish (`OverlayNotificationPanel`, `CoverNotificationListenerService`):**
+  - Inline expand/collapse chevron (`▾` / `▴`) on each notification row to maximize full `EXTRA_BIG_TEXT`, `InboxStyle`, and `MessagingStyle` bodies without immediately launching the app
+  - Swipe app icon/provider header row to dismiss all clearable notifications from that app at once
+- [x] **Customizable Quick Settings Color Scheme (`QuickSettingsColorScheme`):**
+  - Follow main app theme & accent by default (`FOLLOW_APP`), or choose a custom Quick Settings palette (`Blue`, `Mint`, `Amber`, `Rose`, `Monochrome`) in **Appearance** or inline Quick Settings **Edit** mode
+- [x] **Direct Quick Settings Toggles & Auto-Rotate Fix (`QuickSettingsController`):**
+  - Fix Auto-Rotate fallback & clean shade dismissal when opening system Settings
+  - Direct 1-tap Shizuku toggling for Wi-Fi, Bluetooth, Mobile Data, Auto-Rotate, DND, Power Saving, Location, Airplane Mode, and Dark Mode, plus graceful Sound Mode cycling
+- [x] **One UI-Style Cover Volume HUD (`CoverVolumeIndicatorOverlay`):**
+  - Non-consuming physical volume key observer (`CoverAccessibilityService`) + `VOLUME_CHANGED_ACTION` / `RINGER_MODE_CHANGED_ACTION` listener rendering a floating vertical right-edge volume slider with mute toggle and 3-stream expansion
+- [x] **Visual Showcase:** Capture Z Flip 5 cover & Galaxy Studio screenshots for Fastlane (`phoneScreenshots/`) and `README.md`
+
+## Phase 4 — Future Enhancements (Post-v1.1)
 - [ ] Free-form editable 6×5 home grid with drag-to-folder and custom clockface layouts
 - [ ] "Continue app after closing" chip (`PACKAGE_USAGE_STATS`)
 - [ ] Edge lighting for incoming notifications & custom VoIP caller ID screen

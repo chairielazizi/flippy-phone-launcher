@@ -124,6 +124,46 @@ class CoverNotificationListenerService : NotificationListenerService() {
         }
 
         /**
+         * Resolves both the compact collapsed preview text and full inline expanded text from
+         * Android notification extras (`EXTRA_TEXT`, `EXTRA_BIG_TEXT`, `EXTRA_SUB_TEXT`,
+         * `EXTRA_TEXT_LINES`, and `MessagingStyle` message lines).
+         */
+        internal fun extractNotificationBodyTexts(
+            text: CharSequence?,
+            bigText: CharSequence?,
+            subText: CharSequence?,
+            textLines: Array<CharSequence>?,
+            messagingLines: List<String> = emptyList()
+        ): Pair<String, String> {
+            val cleanText = text?.toString()?.trim().orEmpty()
+            val cleanBigText = bigText?.toString()?.trim().orEmpty()
+            val cleanSubText = subText?.toString()?.trim().orEmpty()
+            val cleanTextLines = textLines
+                ?.mapNotNull { it.toString().trim().takeIf(String::isNotEmpty) }
+                .orEmpty()
+            val cleanMessages = messagingLines
+                .map { it.trim() }
+                .filter(String::isNotEmpty)
+
+            val preview = cleanText
+                .ifEmpty { cleanMessages.lastOrNull().orEmpty() }
+                .ifEmpty { cleanBigText }
+                .ifEmpty { cleanTextLines.firstOrNull().orEmpty() }
+                .ifEmpty { cleanSubText }
+
+            val expanded = when {
+                cleanMessages.size > 1 -> cleanMessages.joinToString("\n")
+                cleanTextLines.size > 1 -> cleanTextLines.joinToString("\n")
+                cleanBigText.length > preview.length -> cleanBigText
+                cleanMessages.isNotEmpty() && cleanMessages.first().length > preview.length -> cleanMessages.first()
+                cleanTextLines.isNotEmpty() && cleanTextLines.first().length > preview.length -> cleanTextLines.first()
+                else -> cleanBigText.ifEmpty { preview }
+            }
+
+            return preview to expanded
+        }
+
+        /**
          * Returns `true` when a notification attaches a [MediaSession.Token] and does not belong
          * to a non-media category such as calls, alarms, or navigation.
          */
@@ -213,9 +253,49 @@ class CoverNotificationListenerService : NotificationListenerService() {
             val service = activeService ?: return false
             return runCatching {
                 service.cancelNotification(notificationKey)
+                activeNotificationModels.value = activeNotificationModels.value
+                    .filterNot { it.notificationKey == notificationKey }
                 true
             }.getOrElse { error ->
                 Log.w(NOTIFICATION_LOG_TAG, "Dismiss failed key=$notificationKey error=${error.message}")
+                false
+            }
+        }
+
+        /**
+         * Dismisses all clearable notifications belonging to [packageName] (used when the user
+         * swipes an app icon/header in the cover notification shade).
+         */
+        fun dismissNotificationsForPackageFromOverlay(
+            packageName: String,
+            notificationKeys: List<String> = emptyList()
+        ): Boolean {
+            val service = activeService ?: return false
+            return runCatching {
+                val liveKeys = runCatching {
+                    service.activeNotifications
+                        ?.filter { it.packageName == packageName && it.isClearable && !it.isOngoing }
+                        ?.map { it.key }
+                        .orEmpty()
+                }.getOrDefault(emptyList())
+
+                val keysToDismiss = (liveKeys + notificationKeys).distinct()
+                if (keysToDismiss.isEmpty()) return@runCatching false
+
+                keysToDismiss.forEach { key ->
+                    runCatching { service.cancelNotification(key) }
+                }
+                val dismissedSet = keysToDismiss.toSet()
+                activeNotificationModels.value = activeNotificationModels.value.filterNot { model ->
+                    model.notificationKey in dismissedSet ||
+                        (model.packageName == packageName && model.isClearable && !model.isOngoing)
+                }
+                true
+            }.getOrElse { error ->
+                Log.w(
+                    NOTIFICATION_LOG_TAG,
+                    "Dismiss package failed package=$packageName error=${error.message}"
+                )
                 false
             }
         }
@@ -661,14 +741,14 @@ class CoverNotificationListenerService : NotificationListenerService() {
             ?.toString()
             ?.trim()
             .orEmpty()
-        val resolvedText = (
-            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
-            )
-            ?.toString()
-            ?.trim()
-            .orEmpty()
+        val messagingLines = extractMessagingStyleLines(extras)
+        val (resolvedText, resolvedExpandedText) = extractNotificationBodyTexts(
+            text = extras.getCharSequence(Notification.EXTRA_TEXT),
+            bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+            textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES),
+            messagingLines = messagingLines
+        )
 
         // Fall back to the posting app's launcher label if the notification omitted a title.
         val title = resolvedTitle.ifEmpty {
@@ -770,8 +850,26 @@ class CoverNotificationListenerService : NotificationListenerService() {
             isOngoing = ongoingLike,
             postTime = postTime,
             isMediaNotification = isMediaNotification,
-            media = media
+            media = media,
+            expandedText = resolvedExpandedText
         )
+    }
+
+    /** Extracts formatted `Sender: message` lines from `Notification.EXTRA_MESSAGES` if present. */
+    private fun extractMessagingStyleLines(extras: android.os.Bundle): List<String> {
+        val rawMessages = runCatching {
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES, android.os.Bundle::class.java)
+        }.getOrNull() ?: return emptyList()
+        return rawMessages.mapNotNull { msgBundle ->
+            val text = msgBundle.getCharSequence("text")?.toString()?.trim().orEmpty()
+            if (text.isEmpty()) return@mapNotNull null
+            val senderPerson = runCatching {
+                msgBundle.getParcelable("sender_person", android.app.Person::class.java)
+            }.getOrNull()
+            val sender = senderPerson?.name?.toString()?.trim()
+                ?: msgBundle.getCharSequence("sender")?.toString()?.trim()
+            if (!sender.isNullOrEmpty()) "$sender: $text" else text
+        }
     }
 
     /** Returns the first non-blank string value found across [keys] in [MediaMetadata]. */

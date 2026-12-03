@@ -1,5 +1,5 @@
 ---
-name: coveros-ops
+name: flippy-ops
 description: Operational runbooks, Robolectric test suite execution, display lifecycle verification, and overlay checks for Flippy Phone Launcher.
 ---
 

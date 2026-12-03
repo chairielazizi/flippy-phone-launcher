@@ -215,8 +215,12 @@ fun CoverAppGridOverlay(
     quickSettingsTiles: List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId> =
         io.github.chairielazizi.flippylauncher.datastore.DEFAULT_QUICK_SETTINGS_TILES,
     onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)? = null,
+    quickSettingsColorScheme: io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme =
+        io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme.FOLLOW_APP,
+    onQuickSettingsColorSchemeChanged: ((io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme) -> Unit)? = null,
     onRequestMirror: () -> Unit = {},
     homeNavigationSignal: Long = 0L,
+    volumeKeySignal: Long = 0L,
     bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
         io.github.chairielazizi.flippylauncher.datastore.BottomBarAction.RECENTS,
     bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction =
@@ -461,8 +465,11 @@ fun CoverAppGridOverlay(
                         allApps = apps,
                         quickSettingsTiles = quickSettingsTiles,
                         onQuickSettingsTilesChanged = onQuickSettingsTilesChanged,
+                        quickSettingsColorScheme = quickSettingsColorScheme,
+                        onQuickSettingsColorSchemeChanged = onQuickSettingsColorSchemeChanged,
                         onRequestMirror = onRequestMirror,
                         homeNavigationSignal = homeNavigationSignal,
+                        volumeKeySignal = volumeKeySignal,
                         bottomLeftTriggerAction = bottomLeftTriggerAction,
                         bottomRightTriggerAction = bottomRightTriggerAction,
                         defaultMediaPackage = defaultMediaPackage,
@@ -533,8 +540,11 @@ private fun InteractiveSection(
     allApps: List<AppModel>,
     quickSettingsTiles: List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>,
     onQuickSettingsTilesChanged: ((List<io.github.chairielazizi.flippylauncher.datastore.QuickSettingsTileId>) -> Unit)?,
+    quickSettingsColorScheme: io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme,
+    onQuickSettingsColorSchemeChanged: ((io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme) -> Unit)?,
     onRequestMirror: () -> Unit,
     homeNavigationSignal: Long,
+    volumeKeySignal: Long,
     bottomLeftTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
     bottomRightTriggerAction: io.github.chairielazizi.flippylauncher.datastore.BottomBarAction,
     defaultMediaPackage: String?,
@@ -1134,6 +1144,8 @@ private fun InteractiveSection(
                         hazeState = hazeState,
                         enabledTiles = quickSettingsTiles,
                         onTilesChanged = onQuickSettingsTilesChanged,
+                        colorScheme = quickSettingsColorScheme,
+                        onColorSchemeChanged = onQuickSettingsColorSchemeChanged,
                         onRequestScreenOff = onRequestScreenOff,
                         onRequestMirror = onRequestMirror,
                         onOpenCustomize = {
@@ -1212,6 +1224,11 @@ private fun InteractiveSection(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 6.dp)
+                )
+
+                CoverVolumeIndicatorOverlay(
+                    volumeKeySignal = volumeKeySignal,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 

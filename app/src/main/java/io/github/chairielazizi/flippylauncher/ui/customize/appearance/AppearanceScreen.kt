@@ -36,12 +36,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import io.github.chairielazizi.flippylauncher.datastore.AccentColor
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettings
 import io.github.chairielazizi.flippylauncher.datastore.LauncherSettingsStore
 import io.github.chairielazizi.flippylauncher.datastore.MAX_PANEL_CORNER_RADIUS_DP
 import io.github.chairielazizi.flippylauncher.datastore.MIN_PANEL_CORNER_RADIUS_DP
+import io.github.chairielazizi.flippylauncher.datastore.QuickSettingsColorScheme
 import io.github.chairielazizi.flippylauncher.datastore.ThemePreference
+import io.github.chairielazizi.flippylauncher.ui.launcher.quickSettingsPreviewSwatchColor
 import io.github.chairielazizi.flippylauncher.ui.theme.coverAccentScheme
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.OneUITheme
 import io.github.chairielazizi.flippylauncher.ui.theme.oneui.components.OneUIPillSlider
@@ -200,8 +204,88 @@ internal fun AppearanceScreen(
                     }
                 }
             }
+            // Quick Settings panel color scheme (Follow app accent/theme or custom override)
+            QuickSettingsColorSchemePicker(
+                selectedScheme = settings.quickSettingsColorScheme,
+                appAccentColor = coverAccentScheme(settings.accentColor, dark).primary,
+                onSelect = { scheme -> onAction(null) { store.setQuickSettingsColorScheme(scheme) } }
+            )
         }
     }
 
     CoverDisplayDensitySection()
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickSettingsColorSchemePicker(
+    selectedScheme: QuickSettingsColorScheme,
+    appAccentColor: Color,
+    onSelect: (QuickSettingsColorScheme) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "Quick Settings Color",
+                style = OneUITheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = OneUITheme.colors.textPrimary
+            )
+            Text(
+                text = "Follow main app theme & accent, or pick a custom Quick Settings color",
+                style = OneUITheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = OneUITheme.colors.textSecondary
+            )
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickSettingsColorScheme.entries.forEach { scheme ->
+                val isSelected = selectedScheme == scheme
+                val swatchColor = quickSettingsPreviewSwatchColor(scheme, appAccentColor)
+                val pillShape = RoundedCornerShape(18.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(
+                            if (isSelected) swatchColor.copy(alpha = 0.22f)
+                            else OneUITheme.colors.cardSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                        .border(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) swatchColor else OneUITheme.colors.hairlineBorder,
+                            shape = pillShape
+                        )
+                        .clickable { onSelect(scheme) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(swatchColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = scheme.displayLabel,
+                        style = OneUITheme.typography.labelMedium,
+                        color = OneUITheme.colors.textPrimary
+                    )
+                }
+            }
+        }
+    }
 }

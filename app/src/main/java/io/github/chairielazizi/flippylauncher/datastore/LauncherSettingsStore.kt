@@ -108,6 +108,16 @@ enum class AccentColor {
 	ROSE
 }
 
+/** Color scheme applied to the cover Quick Settings panel tiles, slider, and accents. */
+enum class QuickSettingsColorScheme(val displayLabel: String) {
+	FOLLOW_APP("Follow app"),
+	BLUE("Blue"),
+	MINT("Mint"),
+	AMBER("Amber"),
+	ROSE("Rose"),
+	MONOCHROME("Mono")
+}
+
 /** User-facing haptic feedback intensity for the cover keyboard surfaces. */
 enum class HapticStrength {
 	Off,
@@ -213,6 +223,8 @@ private object LauncherPreferencesKeys {
 	val circularPillSizeDp = floatPreferencesKey("circular_pill_size_dp")
 	// Comma-separated ordered QuickSettingsTileId names enabled in cover Quick Settings.
 	val quickSettingsTiles = stringPreferencesKey("quick_settings_tiles")
+	// Quick Settings panel color scheme (FOLLOW_APP or custom palette override).
+	val quickSettingsColorScheme = stringPreferencesKey("quick_settings_color_scheme")
 	// Bottom-edge trigger zone actions (left zone & right/center zone).
 	val bottomLeftTriggerAction = stringPreferencesKey("bottom_left_trigger_action")
 	val bottomRightTriggerAction = stringPreferencesKey("bottom_right_trigger_action")
@@ -349,6 +361,8 @@ data class LauncherSettings(
 	val circularPillSizeDp: Float = DEFAULT_CIRCULAR_PILL_SIZE_DP,
 	// Ordered enabled Quick Settings tiles shown on the cover Quick Settings shade.
 	val quickSettingsTiles: List<QuickSettingsTileId> = DEFAULT_QUICK_SETTINGS_TILES,
+	// Color scheme for the cover Quick Settings shade (follows app theme/accent by default).
+	val quickSettingsColorScheme: QuickSettingsColorScheme = QuickSettingsColorScheme.FOLLOW_APP,
 	// Configurable bottom-edge swipe-up trigger zones (left side & right/center side).
 	val bottomLeftTriggerAction: BottomBarAction = BottomBarAction.RECENTS,
 	val bottomRightTriggerAction: BottomBarAction = BottomBarAction.SAMSUNG_WALLET,
@@ -611,6 +625,9 @@ class LauncherSettingsStore(
 						?.distinct()
 						?.takeIf { it.isNotEmpty() }
 						?: DEFAULT_QUICK_SETTINGS_TILES,
+					quickSettingsColorScheme = preferences[LauncherPreferencesKeys.quickSettingsColorScheme]
+						?.let { value -> QuickSettingsColorScheme.entries.firstOrNull { it.name == value } }
+						?: QuickSettingsColorScheme.FOLLOW_APP,
 					bottomLeftTriggerAction = preferences[LauncherPreferencesKeys.bottomLeftTriggerAction]
 						?.let { value -> BottomBarAction.entries.firstOrNull { it.name == value } }
 						?: BottomBarAction.RECENTS,
@@ -747,6 +764,15 @@ class LauncherSettingsStore(
 		}
 	}
 
+	/** Persists the cover Quick Settings color scheme preference. */
+	suspend fun setQuickSettingsColorScheme(scheme: QuickSettingsColorScheme) {
+		withContext(ioDispatcher) {
+			appContext.coverLauncherSettingsDataStore.edit { preferences ->
+				preferences[LauncherPreferencesKeys.quickSettingsColorScheme] = scheme.name
+			}
+		}
+	}
+
 	/** Persists the swipe-up action for the bottom-left cover trigger zone. */
 	suspend fun setBottomLeftTriggerAction(action: BottomBarAction) {
 		withContext(ioDispatcher) {
@@ -860,6 +886,8 @@ class LauncherSettingsStore(
 					preferences[LauncherPreferencesKeys.dockVisible] = settings.isDockVisible
 					preferences[LauncherPreferencesKeys.themePreference] = settings.themePreference.name
 					preferences[LauncherPreferencesKeys.accentColor] = settings.accentColor.name
+					preferences[LauncherPreferencesKeys.quickSettingsColorScheme] =
+						settings.quickSettingsColorScheme.name
 					preferences[LauncherPreferencesKeys.panelCornerRadiusDp] =
 						normalizePanelCornerRadius(settings.panelCornerRadiusDp)
 					preferences[LauncherPreferencesKeys.dockSlotFourAllApps] = settings.dockSlotFourAllApps
@@ -1644,12 +1672,13 @@ class LauncherSettingsStore(
 		}
 	}
 
-	/** Resets theme mode, accent color, and panel corner radius back to defaults. */
+	/** Resets theme mode, accent color, Quick Settings color scheme, and panel corner radius back to defaults. */
 	suspend fun resetAppearanceCustomization() {
 		withContext(ioDispatcher) {
 			appContext.coverLauncherSettingsDataStore.edit { preferences ->
 				preferences.remove(LauncherPreferencesKeys.themePreference)
 				preferences.remove(LauncherPreferencesKeys.accentColor)
+				preferences.remove(LauncherPreferencesKeys.quickSettingsColorScheme)
 				preferences.remove(LauncherPreferencesKeys.panelCornerRadiusDp)
 			}
 		}

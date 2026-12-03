@@ -105,6 +105,8 @@ data class CoverNotificationModel(
     // True when the notification represents a media session rather than a regular alert.
     val isMediaNotification: Boolean,
     // Rich playback metadata and control flags when isMediaNotification is true; otherwise null.
-    val media: CoverMediaModel?
+    val media: CoverMediaModel?,
+    // Full multi-line or big-text notification body shown when the user expands a row inline.
+    val expandedText: String = previewText
 )
 

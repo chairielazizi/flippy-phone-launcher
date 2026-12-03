@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -447,6 +448,7 @@ class CoverAccessibilityService : AccessibilityService() {
     private var topShadeBarSurface: CoverComposeSurface? = null
     private var globalShadeOverlaySurface: CoverComposeSurface? = null
     private val homeNavigationRequests = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private val volumeKeySignals = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
     /**
      * Called by Android when the accessibility service binds and receives its system window token.
@@ -587,6 +589,8 @@ class CoverAccessibilityService : AccessibilityService() {
                 .collectAsStateWithLifecycle(initialValue = false)
             val homeNavigationSignal by homeNavigationRequests
                 .collectAsStateWithLifecycle(initialValue = 0L)
+            val volumeKeySignal by volumeKeySignals
+                .collectAsStateWithLifecycle(initialValue = 0L)
 
             FlippyTheme(
                 themePreference = launcherSettings.themePreference,
@@ -654,12 +658,21 @@ class CoverAccessibilityService : AccessibilityService() {
                             }
                         }
                     },
+                    quickSettingsColorScheme = launcherSettings.quickSettingsColorScheme,
+                    onQuickSettingsColorSchemeChanged = { updatedScheme ->
+                        overlayScope.launch {
+                            runCatching {
+                                host.launcherSettingsStore.setQuickSettingsColorScheme(updatedScheme)
+                            }
+                        }
+                    },
                     onRequestMirror = {
                         val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
                             .createIntent(this@CoverAccessibilityService)
                         startActivity(mirrorIntent)
                     },
                     homeNavigationSignal = homeNavigationSignal,
+                    volumeKeySignal = volumeKeySignal,
                     bottomLeftTriggerAction = launcherSettings.bottomLeftTriggerAction,
                     bottomRightTriggerAction = launcherSettings.bottomRightTriggerAction,
                     defaultMediaPackage = launcherSettings.defaultMediaPackage,
@@ -1094,44 +1107,64 @@ class CoverAccessibilityService : AccessibilityService() {
             val overlayScope = androidx.compose.runtime.rememberCoroutineScope()
             val swipeThresholdPx = 56f * androidx.compose.ui.platform.LocalDensity.current.density
 
+            val volumeKeySignal by volumeKeySignals
+                .collectAsStateWithLifecycle(initialValue = 0L)
+
             FlippyTheme(
                 themePreference = settings.themePreference,
                 accentColor = settings.accentColor,
                 panelCornerRadiusDp = settings.panelCornerRadiusDp
             ) {
-                if (showQuickSettings) {
-                    io.github.chairielazizi.flippylauncher.ui.launcher.QuickSettingsPanelTile(
-                        onDismiss = { detachGlobalShadeOverlay(reason = "user_dismiss_qs") },
-                        swipeUpThresholdPx = swipeThresholdPx,
-                        hazeState = hazeState,
-                        enabledTiles = settings.quickSettingsTiles,
-                        onTilesChanged = { updated ->
-                            overlayScope.launch {
-                                runCatching { host.launcherSettingsStore.setQuickSettingsTiles(updated) }
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize()
+                ) {
+                    if (showQuickSettings) {
+                        io.github.chairielazizi.flippylauncher.ui.launcher.QuickSettingsPanelTile(
+                            onDismiss = { detachGlobalShadeOverlay(reason = "user_dismiss_qs") },
+                            swipeUpThresholdPx = swipeThresholdPx,
+                            hazeState = hazeState,
+                            enabledTiles = settings.quickSettingsTiles,
+                            onTilesChanged = { updated ->
+                                overlayScope.launch {
+                                    runCatching { host.launcherSettingsStore.setQuickSettingsTiles(updated) }
+                                }
+                            },
+                            colorScheme = settings.quickSettingsColorScheme,
+                            onColorSchemeChanged = { updatedScheme ->
+                                overlayScope.launch {
+                                    runCatching {
+                                        host.launcherSettingsStore.setQuickSettingsColorScheme(updatedScheme)
+                                    }
+                                }
+                            },
+                            onRequestScreenOff = { requestScreenOff() },
+                            onRequestMirror = {
+                                detachGlobalShadeOverlay(reason = "launch_mirror")
+                                val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
+                                    .createIntent(this@CoverAccessibilityService)
+                                startActivity(mirrorIntent)
+                            },
+                            onOpenCustomize = {
+                                detachGlobalShadeOverlay(reason = "open_customize")
+                                host.onOpenCustomize()
                             }
-                        },
-                        onRequestScreenOff = { requestScreenOff() },
-                        onRequestMirror = {
-                            detachGlobalShadeOverlay(reason = "launch_mirror")
-                            val mirrorIntent = io.github.chairielazizi.flippylauncher.mirror.ProjectionRequestActivity
-                                .createIntent(this@CoverAccessibilityService)
-                            startActivity(mirrorIntent)
-                        },
-                        onOpenCustomize = {
-                            detachGlobalShadeOverlay(reason = "open_customize")
-                            host.onOpenCustomize()
-                        }
-                    )
-                } else {
-                    io.github.chairielazizi.flippylauncher.ui.NotificationsPanelTile(
-                        notifications = notifications,
-                        onNotificationOpen = { model ->
-                            detachGlobalShadeOverlay(reason = "open_notification")
-                            io.github.chairielazizi.flippylauncher.notifications.CoverNotificationListenerService
-                                .openNotificationFromOverlay(this@CoverAccessibilityService, model)
-                        },
-                        hazeState = hazeState,
-                        onDismissPanel = { detachGlobalShadeOverlay(reason = "user_dismiss_notifs") }
+                        )
+                    } else {
+                        io.github.chairielazizi.flippylauncher.ui.NotificationsPanelTile(
+                            notifications = notifications,
+                            onNotificationOpen = { model ->
+                                detachGlobalShadeOverlay(reason = "open_notification")
+                                io.github.chairielazizi.flippylauncher.notifications.CoverNotificationListenerService
+                                    .openNotificationFromOverlay(this@CoverAccessibilityService, model)
+                            },
+                            hazeState = hazeState,
+                            onDismissPanel = { detachGlobalShadeOverlay(reason = "user_dismiss_notifs") }
+                        )
+                    }
+
+                    io.github.chairielazizi.flippylauncher.ui.launcher.CoverVolumeIndicatorOverlay(
+                        volumeKeySignal = volumeKeySignal,
+                        modifier = androidx.compose.ui.Modifier.fillMaxSize()
                     )
                 }
             }
@@ -1327,11 +1360,22 @@ class CoverAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Intercepts hardware `KEYCODE_BACK` presses when [ForegroundService.isOverlayActive]
-     * is `true` so back navigation is routed through [handleHardwareBackPress] rather than
-     * leaking to an underlying window.
+     * Observes physical volume buttons (without consuming them so Android adjusts audio natively)
+     * to trigger Flippy's One UI volume HUD, and intercepts hardware `KEYCODE_BACK` presses when
+     * [ForegroundService.isOverlayActive] is `true`.
      */
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        val isOverlayVisible = ForegroundService.isOverlayActive ||
+            globalShadeOverlaySurface?.isAttached() == true
+
+        if (isOverlayVisible &&
+            event.action == KeyEvent.ACTION_DOWN &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            volumeKeySignals.value = volumeKeySignals.value + 1L
+            return super.onKeyEvent(event)
+        }
+
         if (!ForegroundService.isOverlayActive) return super.onKeyEvent(event)
 
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_BACK) {

@@ -454,6 +454,7 @@ private fun isRecentGroup(group: NotificationProviderGroup): Boolean {
  * and routes per-row swipe-to-dismiss gestures to
  * `CoverNotificationListenerService.dismissNotificationFromOverlay`.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NotificationProviderGroupCard(
     group: NotificationProviderGroup,
@@ -468,12 +469,37 @@ private fun NotificationProviderGroupCard(
     // Whether the user tapped "Show N more" to reveal all alerts beyond the 2-row summary.
     var isExpanded by remember(group.packageName) { mutableStateOf(false) }
     val providerNotifications = group.notifications
+    val clearableKeys = remember(providerNotifications) {
+        providerNotifications
+            .filter { it.isClearable && !it.isOngoing }
+            .map { it.notificationKey }
+    }
+    val canDismissProviderGroup = clearableKeys.isNotEmpty()
 
     // Show at most 2 alerts per app when collapsed so a busy chat app doesn't hog the screen.
     val visibleNotifications = if (isExpanded || providerNotifications.size <= 2) {
         providerNotifications
     } else {
         providerNotifications.take(2)
+    }
+
+    val groupDismissState = rememberSwipeToDismissBoxState(
+        initialValue = SwipeToDismissBoxValue.Settled,
+        positionalThreshold = { totalDistance -> totalDistance * 0.35f }
+    )
+
+    LaunchedEffect(groupDismissState.currentValue, group.packageName, clearableKeys) {
+        if (canDismissProviderGroup && (
+                groupDismissState.currentValue == SwipeToDismissBoxValue.StartToEnd ||
+                    groupDismissState.currentValue == SwipeToDismissBoxValue.EndToStart
+                )
+        ) {
+            CoverNotificationListenerService.dismissNotificationsForPackageFromOverlay(
+                packageName = group.packageName,
+                notificationKeys = clearableKeys
+            )
+            groupDismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
     }
 
     Surface(
@@ -490,47 +516,92 @@ private fun NotificationProviderGroupCard(
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .oneUiIconSquircle(12.dp)
-                        .background(Color.White.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (providerIcon != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = providerIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(26.dp)
+            // Swiping the app icon/header row dismisses all clearable notifications from this app.
+            SwipeToDismissBox(
+                state = groupDismissState,
+                enableDismissFromStartToEnd = canDismissProviderGroup,
+                enableDismissFromEndToStart = canDismissProviderGroup,
+                backgroundContent = {
+                    val isDismissTarget = groupDismissState.targetValue == SwipeToDismissBoxValue.StartToEnd ||
+                        groupDismissState.targetValue == SwipeToDismissBoxValue.EndToStart
+                    val color by animateColorAsState(
+                        targetValue = if (isDismissTarget) FlippyDestructiveColor.copy(alpha = 0.65f) else Color.Transparent,
+                        animationSpec = oneUiSpring(),
+                        label = "groupDismissColor"
+                    )
+                    val isEndToStart = groupDismissState.targetValue == SwipeToDismissBoxValue.EndToStart
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(CoverOneUITokens.radiusChip))
+                            .background(color)
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = if (isEndToStart) Alignment.CenterEnd else Alignment.CenterStart
+                    ) {
+                        if (isDismissTarget) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.DeleteOutline,
+                                    contentDescription = "Clear all from $providerLabel",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (clearableKeys.size > 1) "Clear all (${clearableKeys.size})" else "Clear",
+                                    style = CoverOneUIType.chipLabel,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                },
+                content = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .oneUiIconSquircle(12.dp)
+                                .background(Color.White.copy(alpha = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (providerIcon != null) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = providerIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = providerLabel,
+                            style = CoverOneUIType.tileTitle,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+
+                        if (providerNotifications.size > 1) {
+                            Text(
+                                text = providerNotifications.size.toString(),
+                                style = CoverOneUIType.chipLabel,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .oneUiChip()
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
-
-                Text(
-                    text = providerLabel,
-                    style = CoverOneUIType.tileTitle,
-                    color = Color.White.copy(alpha = 0.9f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (providerNotifications.size > 1) {
-                    Text(
-                        text = providerNotifications.size.toString(),
-                        style = CoverOneUIType.chipLabel,
-                        color = Color.White,
-                        modifier = Modifier
-                            .oneUiChip()
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            )
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -586,9 +657,10 @@ private fun NotificationProviderGroupCard(
 /**
  * Single notification item inside [NotificationProviderGroupCard].
  *
- * Wraps the row in Material 3's `SwipeToDismissBox` (start-to-end swipe enabled only when
- * `notification.isClearable` is true, requiring a 60% drag threshold) and invokes [onOpen] on tap
- * or [onDismiss] once settled in the dismissed state.
+ * Wraps the row in Material 3's `SwipeToDismissBox` (enabled when `notification.isClearable` is
+ * true, requiring a 35% drag threshold), provides a down/up chevron button to maximize the full
+ * notification body inline instead of launching the source app immediately, and routes open/dismiss
+ * actions cleanly.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -597,6 +669,7 @@ private fun NotificationGroupRow(
     onOpen: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var isMessageExpanded by remember(notification.notificationKey) { mutableStateOf(false) }
     val dismissState = rememberSwipeToDismissBoxState(
         initialValue = SwipeToDismissBoxValue.Settled,
         positionalThreshold = { totalDistance -> totalDistance * 0.35f }
@@ -608,6 +681,10 @@ private fun NotificationGroupRow(
         ) {
             onDismiss()
         }
+    }
+
+    val fullBodyText = remember(notification.expandedText, notification.previewText) {
+        notification.expandedText.ifBlank { notification.previewText }.ifBlank { "No additional details" }
     }
 
     SwipeToDismissBox(
@@ -647,57 +724,117 @@ private fun NotificationGroupRow(
             }
         },
         content = {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(CoverOneUITokens.radiusChip))
+                    .animateContentSize(animationSpec = oneUiSpring())
                     .clickable(onClick = onOpen)
                     .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = notification.title,
-                        style = CoverOneUIType.tileTitle,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = notification.previewText.ifBlank { "Tap to open" },
-                        style = CoverOneUIType.tileSubtitle,
-                        color = Color.White.copy(alpha = 0.75f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                if (notification.isOngoing || !notification.isClearable) {
-                    Box(
-                        modifier = Modifier
-                            .oneUiChip()
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Ongoing",
-                            style = CoverOneUIType.chipLabel,
-                            color = Color.White.copy(alpha = 0.85f)
+                            text = notification.title,
+                            style = CoverOneUIType.tileTitle,
+                            color = Color.White,
+                            maxLines = if (isMessageExpanded) 3 else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isMessageExpanded) fullBodyText else notification.previewText.ifBlank { "Tap to open" },
+                            style = CoverOneUIType.tileSubtitle,
+                            color = Color.White.copy(alpha = if (isMessageExpanded) 0.9f else 0.75f),
+                            maxLines = if (isMessageExpanded) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                } else {
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(28.dp)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Dismiss notification",
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
+                        IconButton(
+                            onClick = { isMessageExpanded = !isMessageExpanded },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isMessageExpanded) {
+                                    Icons.Filled.KeyboardArrowUp
+                                } else {
+                                    Icons.Filled.KeyboardArrowDown
+                                },
+                                contentDescription = if (isMessageExpanded) {
+                                    "Collapse notification"
+                                } else {
+                                    "Expand notification"
+                                },
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        if (notification.isOngoing || !notification.isClearable) {
+                            Box(
+                                modifier = Modifier
+                                    .oneUiChip()
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Ongoing",
+                                    style = CoverOneUIType.chipLabel,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                            }
+                        } else if (!isMessageExpanded) {
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Dismiss notification",
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (isMessageExpanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (notification.isClearable && !notification.isOngoing) {
+                            Text(
+                                text = "Dismiss",
+                                style = CoverOneUIType.chipLabel,
+                                color = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier
+                                    .oneUiChip()
+                                    .clickable(onClick = onDismiss)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = "Open",
+                            style = CoverOneUIType.chipLabel,
+                            color = Color.White,
+                            modifier = Modifier
+                                .oneUiChip()
+                                .clickable(onClick = onOpen)
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }

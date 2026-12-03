@@ -12,6 +12,30 @@ Flippy Phone Launcher transforms the outer Flex Window into a full-featured, One
 
 ---
 
+## Screenshots
+
+### Cover Screen (`748×720` Flex Window)
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="250" alt="Cover Home & Active Media" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="250" alt="One UI Quick Settings Shade" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="250" alt="Quick Settings Edit & Color Schemes" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="250" alt="Notifications Shade with Inline Expand" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="250" alt="One UI-Style Cover Volume HUD" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="250" alt="Overlay Search & Built-in Cover Keyboard" />
+</p>
+
+### Galaxy Studio Companion (`1080×2640` Inner Display)
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="220" alt="Galaxy Studio Dashboard" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="220" alt="Appearance, Quick Settings Color & Shizuku Cover DPI" />
+</p>
+
+---
+
 ## Key Features
 
 ### Cover Screen Launcher & App Organization
@@ -21,11 +45,12 @@ Flippy Phone Launcher transforms the outer Flex Window into a full-featured, One
   - **Custom Icon Categories**: Create, edit, and reorder custom app groups with 20+ vector icons. Custom categories scroll vertically for fast browsing while **All Apps** remains the final horizontal paged view.
 - **Instant Overlay Search**: Search installed apps directly on the cover screen with live results and logos, with the keyboard overlaid cleanly at the bottom without distorting results, plus voice search support.
 
-### One UI Shades & Customizable Quick Settings
+### One UI Shades, Volume HUD & Customizable Quick Settings
 - **Corner Swipe Shades**: Swipe down from the **upper-left** for the **Notifications** shade and from the **upper-right** for **Quick Settings** — available both on Home and over foreground cover apps via a thin top shade bar.
-- **Drag-and-Drop Quick Settings**: 16 stock-style tiles (Wi-Fi, Sound Mode, Bluetooth, Auto-Rotate, Mobile Data, Flashlight, Screen Record, DND, Power Saving, Location, Airplane Mode, Hotspot, Dark Mode, Sleep, Mirror, Customize) with free-floating drag-and-drop reordering.
+- **Drag-and-Drop Quick Settings & Color Schemes**: 16 stock-style tiles (Wi-Fi, Sound Mode, Bluetooth, Auto-Rotate, Mobile Data, Flashlight, Screen Record, DND, Power Saving, Location, Airplane Mode, Hotspot, Dark Mode, Sleep, Mirror, Customize) with free-floating drag-and-drop reordering, direct 1-tap Shizuku toggling, and customizable **Quick Settings color schemes** (`Follow app`, `Blue`, `Mint`, `Amber`, `Rose`, `Monochrome`) editable both inline and in **Appearance**.
 - **Cover Brightness & Auto-Brightness**: Dedicated brightness slider and auto-brightness toggle targeting Samsung's cover display settings (with Shizuku fallback on One UI 9).
-- **Notifications Panel**: View active notifications, hide/show ongoing alerts, launch notification source apps directly on the cover display, and dismiss individual items or **Clear all** with a single header action.
+- **Notifications Panel**: View active notifications, tap the inline expand chevron (`▾`/`▴`) to maximize full messages without launching the app, swipe an app header to dismiss all alerts from that app at once, hide/show ongoing notifications, or **Clear all** with a single header action.
+- **One UI-Style Cover Volume HUD**: Intercepts physical volume key presses on the cover screen to display a vertical right-edge volume pill with quick mute toggle and 3-stream expansion (Media, Ringtone, Notifications).
 
 ### Media Controls & Idle Media Launcher
 - **Live Media Page & Home Widget**: Automatically picks up currently playing music, podcasts, or video via `NotificationListenerService`, showing album art, track metadata, seekable progress slider, transport controls, Like/Favorite, and Shuffle.

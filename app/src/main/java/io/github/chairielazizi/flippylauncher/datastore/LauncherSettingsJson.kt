@@ -32,6 +32,7 @@ internal object LauncherSettingsJson {
         put("isDockVisible", settings.isDockVisible)
         put("themePreference", settings.themePreference.name)
         put("accentColor", settings.accentColor.name)
+        put("quickSettingsColorScheme", settings.quickSettingsColorScheme.name)
         put("panelCornerRadiusDp", settings.panelCornerRadiusDp)
         put("dockSlotFourAllApps", settings.dockSlotFourAllApps)
         put("keyboardStrategy", settings.keyboardStrategy.name)
@@ -143,6 +144,11 @@ internal object LauncherSettingsJson {
             isDockVisible = json.getBoolean("isDockVisible"),
             themePreference = enumValue(json.getString("themePreference")),
             accentColor = if (json.has("accentColor")) enumValue(json.getString("accentColor")) else AccentColor.DEFAULT,
+            quickSettingsColorScheme = if (json.has("quickSettingsColorScheme")) {
+                enumValue(json.getString("quickSettingsColorScheme"))
+            } else {
+                QuickSettingsColorScheme.FOLLOW_APP
+            },
             panelCornerRadiusDp = radius,
             dockSlotFourAllApps = if (json.has("dockSlotFourAllApps")) json.getBoolean("dockSlotFourAllApps") else false,
             keyboardStrategy = enumValue(json.getString("keyboardStrategy")),

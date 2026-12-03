@@ -43,6 +43,46 @@ object QuickSettingsController {
     }
 
     // ---------------------------------------------------------------------
+    // Shizuku command builders (pure & unit-testable)
+    // ---------------------------------------------------------------------
+
+    internal fun buildWifiToggleCommand(enabled: Boolean): String =
+        if (enabled) "svc wifi enable" else "svc wifi disable"
+
+    internal fun buildBluetoothToggleCommand(enabled: Boolean): String =
+        if (enabled) "svc bluetooth enable" else "svc bluetooth disable"
+
+    internal fun buildMobileDataToggleCommand(enabled: Boolean): String =
+        if (enabled) "svc data enable" else "svc data disable"
+
+    internal fun buildAutoRotateCommand(enabled: Boolean): String =
+        "settings put system accelerometer_rotation ${if (enabled) 1 else 0}"
+
+    internal fun buildDndToggleCommand(enabled: Boolean): String =
+        if (enabled) "cmd notification set_dnd priority" else "cmd notification set_dnd off"
+
+    internal fun buildPowerSaveCommand(enabled: Boolean): String =
+        "settings put global low_power ${if (enabled) 1 else 0}"
+
+    internal fun buildLocationToggleCommand(enabled: Boolean): String =
+        "settings put secure location_mode ${if (enabled) 3 else 0}"
+
+    internal fun buildAirplaneModeCommand(enabled: Boolean): String =
+        if (enabled) "cmd connectivity airplane-mode enable" else "cmd connectivity airplane-mode disable"
+
+    internal fun buildDarkModeCommand(enabled: Boolean): String =
+        if (enabled) "cmd uimode night yes" else "cmd uimode night no"
+
+    private suspend fun executeShizukuToggleIfPermitted(command: String): Boolean {
+        if (!io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets.hasShizukuPermission()) {
+            return false
+        }
+        return io.github.chairielazizi.flippylauncher.shizuku.ShizukuDisplayPresets
+            .executeShellCommand(command)
+            .success
+    }
+
+    // ---------------------------------------------------------------------
     // WiFi
     // ---------------------------------------------------------------------
 
@@ -69,6 +109,15 @@ object QuickSettingsController {
         return if (applied) ToggleOutcome.Changed else openSettingsOrFail(context, createWifiSettingsIntent())
     }
 
+    /** Toggles Wi-Fi directly via Shizuku when granted, falling back to Android API / Wi-Fi settings. */
+    suspend fun toggleWifiSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isWifiEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildWifiToggleCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return toggleWifi(context)
+    }
+
     /** Builds an [Intent] to open the system WiFi settings screen. */
     fun createWifiSettingsIntent(): Intent = Intent(Settings.ACTION_WIFI_SETTINGS)
 
@@ -89,13 +138,19 @@ object QuickSettingsController {
     }
 
     /**
-     * Returns true when [BluetoothAdapter.isEnabled] is true and [Manifest.permission.BLUETOOTH_CONNECT]
-     * is held; returns false otherwise without throwing.
+     * Returns true when [BluetoothAdapter.isEnabled] is true (or `Settings.Global.BLUETOOTH_ON == 1`
+     * when `BLUETOOTH_CONNECT` is not held); returns false otherwise without throwing.
      */
     fun isBluetoothEnabled(context: Context): Boolean {
-        if (!hasBluetoothConnectPermission(context)) return false
-        val adapter = bluetoothAdapter(context) ?: return false
-        return runCatching { adapter.isEnabled }.getOrDefault(false)
+        if (hasBluetoothConnectPermission(context)) {
+            val adapter = bluetoothAdapter(context)
+            if (adapter != null) {
+                return runCatching { adapter.isEnabled }.getOrDefault(false)
+            }
+        }
+        return runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BLUETOOTH_ON, 0) == 1
+        }.getOrDefault(false)
     }
 
     /**
@@ -118,6 +173,15 @@ object QuickSettingsController {
         }.getOrDefault(false)
 
         return if (applied) ToggleOutcome.Changed else openSettingsOrFail(context, createBluetoothSettingsIntent())
+    }
+
+    /** Toggles Bluetooth directly via Shizuku or [BluetoothAdapter], falling back to Bluetooth settings. */
+    suspend fun toggleBluetoothSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isBluetoothEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildBluetoothToggleCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return toggleBluetooth(context)
     }
 
     /** Builds an [Intent] to open the system Bluetooth settings screen. */
@@ -349,6 +413,23 @@ object QuickSettingsController {
         return setAutoRotate(context, enabled = !isAutoRotateEnabled(context))
     }
 
+    /**
+     * Toggles system auto-rotate directly via `Settings.System` (when `WRITE_SETTINGS` is held)
+     * or via Shizuku (`settings put system accelerometer_rotation`), falling back to opening
+     * `WRITE_SETTINGS` permission only when neither is available.
+     */
+    suspend fun toggleAutoRotateSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isAutoRotateEnabled(context)
+        if (canWriteSystemSettings(context)) {
+            val outcome = setAutoRotate(context, enabled = targetEnabled)
+            if (outcome == ToggleOutcome.Changed) return outcome
+        }
+        if (executeShizukuToggleIfPermitted(buildAutoRotateCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openSettingsOrFail(context, createWriteSettingsPermissionIntent(context))
+    }
+
     // ---------------------------------------------------------------------
     // Stock Samsung Quick Settings extras (Sound, Mobile Data, Airplane,
     // DND, Power Save, Location, Hotspot, Dark Mode, Screen Recorder)
@@ -361,23 +442,57 @@ object QuickSettingsController {
         return runCatching { audio.ringerMode }.getOrDefault(android.media.AudioManager.RINGER_MODE_NORMAL)
     }
 
-    /** Cycles Sound -> Vibrate -> Mute -> Sound. */
+    /**
+     * Cycles Sound -> Vibrate -> Mute -> Sound.
+     *
+     * On Android 7+, switching into `RINGER_MODE_SILENT` requires Notification Policy access
+     * (DND access). When not granted, cycles cleanly between Sound and Vibrate rather than
+     * throwing a `SecurityException` and unexpectedly kicking the user out to Sound Settings.
+     */
     fun cycleRingerMode(context: Context): Int {
         val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
             ?: return android.media.AudioManager.RINGER_MODE_NORMAL
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+        val canEnterSilent = nm?.isNotificationPolicyAccessGranted == true
         val current = getRingerMode(context)
         val next = when (current) {
             android.media.AudioManager.RINGER_MODE_NORMAL -> android.media.AudioManager.RINGER_MODE_VIBRATE
-            android.media.AudioManager.RINGER_MODE_VIBRATE -> android.media.AudioManager.RINGER_MODE_SILENT
+            android.media.AudioManager.RINGER_MODE_VIBRATE -> if (canEnterSilent) {
+                android.media.AudioManager.RINGER_MODE_SILENT
+            } else {
+                android.media.AudioManager.RINGER_MODE_NORMAL
+            }
             else -> android.media.AudioManager.RINGER_MODE_NORMAL
         }
         return runCatching {
             audio.ringerMode = next
             audio.ringerMode
         }.getOrElse {
-            openSettingsOrFail(context, Intent(Settings.ACTION_SOUND_SETTINGS))
+            Log.w(LOG_TAG, "Ringer mode change failed: ${it.message}")
             current
         }
+    }
+
+    /**
+     * Cycles Sound -> Vibrate -> Mute -> Sound, using Shizuku to grant DND policy access
+     * automatically when needed so Mute works directly on the first tap.
+     */
+    suspend fun cycleRingerModeSmart(context: Context): Int {
+        val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            ?: return android.media.AudioManager.RINGER_MODE_NORMAL
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+        val current = getRingerMode(context)
+        if (current == android.media.AudioManager.RINGER_MODE_VIBRATE &&
+            nm?.isNotificationPolicyAccessGranted != true
+        ) {
+            if (executeShizukuToggleIfPermitted("cmd notification allow_dnd ${context.packageName}")) {
+                runCatching {
+                    audio.ringerMode = android.media.AudioManager.RINGER_MODE_SILENT
+                    return audio.ringerMode
+                }
+            }
+        }
+        return cycleRingerMode(context)
     }
 
     /** Best-effort read of system mobile data toggle (`Settings.Global.mobile_data`). */
@@ -385,6 +500,15 @@ object QuickSettingsController {
         return runCatching {
             Settings.Global.getInt(context.contentResolver, "mobile_data", 0) == 1
         }.getOrDefault(false)
+    }
+
+    /** Toggles Mobile Data directly via Shizuku when granted, else opens system internet/data settings. */
+    suspend fun toggleMobileDataSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isMobileDataEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildMobileDataToggleCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openMobileDataSettings(context)
     }
 
     /** Opens system mobile network / internet panel so the user can toggle Mobile Data. */
@@ -399,6 +523,15 @@ object QuickSettingsController {
         return runCatching {
             Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
         }.getOrDefault(false)
+    }
+
+    /** Toggles Airplane Mode directly via Shizuku when granted, else opens Airplane Mode settings. */
+    suspend fun toggleAirplaneModeSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isAirplaneModeEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildAirplaneModeCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openAirplaneModeSettings(context)
     }
 
     /** Opens system Airplane Mode settings. */
@@ -433,11 +566,33 @@ object QuickSettingsController {
         return if (applied) ToggleOutcome.Changed else ToggleOutcome.Failed
     }
 
+    /** Toggles Do Not Disturb directly via NotificationManager or Shizuku, else opens DND access settings. */
+    suspend fun toggleDoNotDisturbSmart(context: Context): ToggleOutcome {
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+        if (nm?.isNotificationPolicyAccessGranted == true) {
+            return toggleDoNotDisturb(context)
+        }
+        val targetEnabled = !isDoNotDisturbEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildDndToggleCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return toggleDoNotDisturb(context)
+    }
+
     /** Returns true when system Power Saving / Battery Saver mode is active. */
     fun isPowerSaveModeEnabled(context: Context): Boolean {
         val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
             ?: return false
         return runCatching { pm.isPowerSaveMode }.getOrDefault(false)
+    }
+
+    /** Toggles Power Saving mode directly via Shizuku when granted, else opens Battery Saver settings. */
+    suspend fun togglePowerSavingSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isPowerSaveModeEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildPowerSaveCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openPowerSavingSettings(context)
     }
 
     /** Opens system Battery Saver / Power Saving settings. */
@@ -449,6 +604,15 @@ object QuickSettingsController {
         val lm = context.applicationContext.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
             ?: return false
         return runCatching { lm.isLocationEnabled }.getOrDefault(false)
+    }
+
+    /** Toggles Location directly via Shizuku when granted, else opens Location settings. */
+    suspend fun toggleLocationSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isLocationEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildLocationToggleCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openLocationSettings(context)
     }
 
     /** Opens system Location settings. */
@@ -467,8 +631,21 @@ object QuickSettingsController {
 
     /** Returns true when system Dark Mode is active. */
     fun isDarkModeEnabled(context: Context): Boolean {
+        val uiModeManager = context.applicationContext.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+        val explicitMode = runCatching { uiModeManager?.nightMode }.getOrNull()
+        if (explicitMode == android.app.UiModeManager.MODE_NIGHT_YES) return true
+        if (explicitMode == android.app.UiModeManager.MODE_NIGHT_NO) return false
         val nightMask = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         return nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /** Toggles system Dark Mode directly via Shizuku when granted, else opens Display settings. */
+    suspend fun toggleDarkModeSmart(context: Context): ToggleOutcome {
+        val targetEnabled = !isDarkModeEnabled(context)
+        if (executeShizukuToggleIfPermitted(buildDarkModeCommand(targetEnabled))) {
+            return ToggleOutcome.Changed
+        }
+        return openDisplaySettings(context)
     }
 
     /** Opens system Display settings (for Dark Mode toggle). */
