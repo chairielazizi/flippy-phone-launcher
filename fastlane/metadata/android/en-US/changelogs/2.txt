@@ -1,0 +1,6 @@
+Flippy Phone Launcher v1.1.0:
+- Notifications: inline expand chevron for full messages and swipe app header to dismiss all alerts
+- Quick Settings: custom color schemes (Follow app, Blue, Mint, Amber, Rose, Mono) in Appearance and Edit mode
+- Direct 1-tap Quick Settings toggles via Shizuku plus Auto-Rotate & Settings handoff fixes
+- One UI-style Cover Volume HUD with mute toggle and 3-stream expansion
+- Added Z Flip 5 cover & Galaxy Studio screenshots
